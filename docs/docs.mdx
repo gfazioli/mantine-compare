@@ -109,7 +109,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Static split" note="variant=&quot;fixed&quot; here, which only turns the divider off; disabled together with withHandle={false} in core, which also blocks pointer events on the content (links, video controls)" /></Table.Td>
+      <Table.Td><Cap title="Static split" note="variant=&quot;fixed&quot; here, which only makes the divider inert (the line stays, the handle goes, the content keeps its pointer events); disabled together with withHandle={false} in core, which also blocks pointer events on the content (links, video controls)" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -179,12 +179,12 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Native element props" note="CompareSlider's props include every div attribute and handler (id, title, onClick…), and an onMouseMove you pass runs alongside its own — Compare's types cover Box props only, and an onMouseMove, onMouseEnter or onMouseLeave you pass replaces the one that drives the hover variant and the auto-play pause" /></Table.Td>
+      <Table.Td><Cap title="Native element props" note="CompareSlider's props are typed with the div attributes and handlers (id, title, onClick…), and an onMouseMove you pass runs alongside its own — Compare forwards unknown props to its root at runtime, but its types cover Box props only (TypeScript rejects id, title, onClick), and an onMouseMove, onMouseEnter or onMouseLeave you pass replaces the one that drives the hover variant and the auto-play pause" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="attributes prop" note="Core passes attributes to the Styles API, so it sets data- and aria- attributes on any inner element (root, before, after, divider, handle) — Compare does not apply it" /></Table.Td>
+      <Table.Td><Cap title="attributes prop" note="Core passes attributes to the Styles API, so it adds data- and aria- attributes to any inner element (root, before, after, divider, handle), except the ARIA attributes the handle manages itself — Compare does not apply it" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
