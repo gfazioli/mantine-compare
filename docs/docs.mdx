@@ -49,7 +49,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Section labels" note="leftLabel and rightLabel overlay a caption on each side, styled through the leftLabel and rightLabel selectors — core has no labels of its own" /></Table.Td>
+      <Table.Td><Cap title="Section labels" note="leftLabel and rightLabel overlay a caption in the top-left and top-right corners, styled through the leftLabel and rightLabel selectors — core has no labels of its own" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -64,7 +64,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Drag from the handle only" note="handleOnly ignores presses on the divider line, so only the round handle starts a drag — core starts a drag from any point of the component" /></Table.Td>
+      <Table.Td><Cap title="Drag from the handle only" note="handleOnly ignores presses on the 48px band along the divider, so only the round handle starts a drag — core starts a drag from any point of the component" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -79,12 +79,12 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Divider color and width props" note="sliderColor takes a theme color key (blue, blue.3) or any CSS color, sliderWidth a width in px — core exposes --compare-divider-color and --compare-divider-width as CSS variables only, set through vars or styles" /></Table.Td>
+      <Table.Td><Cap title="Divider color and width props" note="sliderColor takes a theme color key (blue, blue.3) or any CSS color, sliderWidth a width in px — core exposes --compare-divider-color, --compare-divider-width and --compare-handle-size as CSS variables only, set through vars or styles; the size of Compare's handle is fixed" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Any Mantine 9 version" note="The peer dependency is @mantine/core >=9.0.0, so Compare runs on every Mantine 9 release — CompareSlider needs @mantine/core 9.9 or later" /></Table.Td>
+      <Table.Td><Cap title="Any Mantine 9 version" note="The peer dependency is @mantine/core >=9.0.0, so Compare installs on any Mantine 9 release — CompareSlider needs @mantine/core 9.9 or later" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -109,7 +109,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Static split" note="variant=&quot;fixed&quot; here; disabled together with withHandle={false} in core" /></Table.Td>
+      <Table.Td><Cap title="Static split" note="variant=&quot;fixed&quot; here, which only turns the divider off; disabled together with withHandle={false} in core, which also blocks pointer events on the content (links, video controls)" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -139,12 +139,12 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Animated position changes" note="transition (true for 150 ms, or a duration in ms) animates changes made with the keyboard or through a controlled value, never while dragging or following the hover — Compare moves the divider at once" /></Table.Td>
+      <Table.Td><Cap title="Animated position changes" note="transition (true for 150 ms, or a duration in ms) animates changes made with the keyboard or through a controlled value, off by default; never while dragging, and not at all when changePositionOnHover is set — Compare moves the divider at once" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Press anywhere to move the divider" note="In core a press anywhere in the box moves the divider there, starts a drag and focuses the handle — Compare starts a drag only from the divider line or its handle" /></Table.Td>
+      <Table.Td><Cap title="Press anywhere to move the divider" note="In core a press anywhere in the box moves the divider there, starts a drag and focuses the handle — Compare starts a drag only from a 48px band along the divider, or from its handle" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -159,7 +159,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Accessible name and value text" note="Core passes aria-label, aria-labelledby and aria-describedby to its role=&quot;slider&quot; handle and sets aria-valuetext and aria-orientation — Compare names its slider &quot;Compare slider&quot;, puts an aria-label you pass on the root, and nests an unnamed button inside the slider" /></Table.Td>
+      <Table.Td><Cap title="Custom accessible name, value text and orientation" note="Core forwards aria-label, aria-labelledby and aria-describedby to its role=&quot;slider&quot; handle (it has no name unless you pass one) and sets aria-valuetext and aria-orientation — Compare always names its slider &quot;Compare slider&quot; and the name cannot be changed: an aria-label you pass lands on the root; it also nests an unnamed button inside the slider" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -191,7 +191,7 @@ export const Cap = ({ title, note }) => (
   </Table.Tbody>
 </Table>
 
-**When to use which.** Reach for the core `CompareSlider` for a plain left/right or top/bottom comparison with nothing extra to install; it also labels its slider for screen readers, animates keyboard moves and shows the split in server-rendered HTML. Reach for `Compare` when the cut should be diagonal, when each side needs a caption, when the divider should sweep on its own as a teaser, when part of the range must stay out of reach, when only the handle should start a drag, or when your app runs a Mantine 9 release older than 9.9.
+**When to use which.** Reach for the core `CompareSlider` for a plain left/right or top/bottom comparison with nothing extra to install; it also lets you name the slider for screen readers, can animate keyboard moves (`transition`) and shows the split in server-rendered HTML. Reach for `Compare` when the cut should be diagonal, when each side needs a caption, when the divider should sweep on its own as a teaser, when part of the range must stay out of reach, when only the handle should start a drag, or when your app runs a Mantine 9 release older than 9.9.
 
 ## Usage
 
