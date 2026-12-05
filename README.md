@@ -1,6 +1,6 @@
 # Mantine Compare Component
 
-<img alt="Mantine Compare" src="https://github.com/gfazioli/mantine-compare/blob/master/logo.jpeg" />
+<img alt="Mantine Compare" src="https://mantine-extensions.vercel.app/images/mantine-compare.jpeg" />
 
 <div align="center">
   
