@@ -3,6 +3,8 @@ import { IconCheck, IconX } from '@tabler/icons-react';
 import { InstallScript } from './components/InstallScript/InstallScript';
 import * as demos from './demos';
 
+> **Upgrading from v1?** v2 changes the default divider, the labels and some behaviors. See the [Upgrade guide](?t=migrations) for the full list and how to keep what you had.
+
 ## Installation
 
 <InstallScript packages="@gfazioli/mantine-compare" />
@@ -18,8 +20,6 @@ You can import styles within a layer `@layer mantine-compare` by importing `@gfa
 ```tsx
 import '@gfazioli/mantine-compare/styles.layer.css';
 ```
-
-Upgrading from 1.x? See [what changed in 2.0](#migrating-from-1x).
 
 ## Comparison with Mantine core CompareSlider
 
@@ -389,67 +389,6 @@ Set `disabled` to turn off drag, hover and keyboard. The divider and the handle 
 ## TypeScript
 
 The types are exported on their own and in the `Compare` namespace: `Compare.Props`, `Compare.StylesNames`, `Compare.CssVariables`, `Compare.Factory`, `Compare.Variant`, `Compare.SliderVariant` and `Compare.LabelPlacement`.
-
-## Migrating from 1.x
-
-Version 2.0 changes some defaults. The props of 1.x keep their names, and Mantine 9 is still the only requirement.
-
-<Table.ScrollContainer minWidth={480}>
-<Table withTableBorder withColumnBorders verticalSpacing="xs" my="md">
-  <Table.Thead>
-    <Table.Tr>
-      <Table.Th>Changed in 2.0</Table.Th>
-      <Table.Th>To keep the 1.x behavior</Table.Th>
-    </Table.Tr>
-  </Table.Thead>
-  <Table.Tbody>
-    <Table.Tr>
-      <Table.Td>The divider and its handle are white with a dark edge, and the default icon is two chevrons</Table.Td>
-      <Table.Td><Code>{'sliderVariant="solid"'}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>Each label sits on its own section at every angle, and the divider wipes it</Table.Td>
-      <Table.Td><Code>{'labelPlacement="corners"'}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Code>{'disabled'}</Code> fades the divider and the handle, not the content</Table.Td>
-      <Table.Td>Set <Code>{'--compare-disabled-opacity'}</Code> to 0.6 and <Code>{'--compare-disabled-slider-opacity'}</Code> to 1 with <Code>{'vars'}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>The arrow keys follow the divider: at 90° ArrowDown moves it down</Table.Td>
-      <Table.Td>Not available</Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Code>{'aria-label'}</Code>, <Code>{'aria-labelledby'}</Code>, <Code>{'aria-describedby'}</Code> and <Code>{'tabIndex'}</Code> go to the slider, not to the root</Table.Td>
-      <Table.Td><Code>{'attributes={{ root: { … } }}'}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>The handle is no longer a button, so each Compare is a single Tab stop</Table.Td>
-      <Table.Td>Not available</Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>The focus ring follows the theme and surrounds the handle</Table.Td>
-      <Table.Td>Style <Code>{'slider'}</Code> with the Styles API</Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>On a touch screen a swipe outside the divider scrolls the page</Table.Td>
-      <Table.Td><Code>{"styles={{ root: { touchAction: 'none' } }}"}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>Auto-play runs at the speed it declares, up to 50% faster than before, and pauses for the keyboard and for a drag</Table.Td>
-      <Table.Td>Lower <Code>{'autoPlaySpeed'}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>The cursors state the direction of travel</Table.Td>
-      <Table.Td><Code>{"styles={{ slider: { cursor: 'move' } }}"}</Code></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td>The handle is centered by the slider, without <Code>{'transform: translate(-50%, -50%)'}</Code></Table.Td>
-      <Table.Td>Remove the translate from your <Code>{'sliderButton'}</Code> styles</Table.Td>
-    </Table.Tr>
-  </Table.Tbody>
-</Table>
-</Table.ScrollContainer>
 
 ## Coming from CompareSlider
 

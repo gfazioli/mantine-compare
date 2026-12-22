@@ -100,7 +100,7 @@ function Demo() {
 }
 ```
 
-Upgrading from 1.x? Read [what changed in 2.0](https://gfazioli.github.io/mantine-compare/#migrating-from-1x).
+Upgrading from v1? Read the [Upgrade guide](https://gfazioli.github.io/mantine-compare/?t=migrations).
 
 ## Sponsor
 
