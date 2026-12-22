@@ -581,3 +581,104 @@ export function WithDragBounds() {
     />
   );
 }
+
+const gradients = {
+  leftSection: <Box h="100%" bg="linear-gradient(45deg, #667eea 0%, #764ba2 100%)" />,
+  rightSection: <Box h="100%" bg="linear-gradient(45deg, #f093fb 0%, #f5576c 100%)" />,
+  leftLabel: 'Before',
+  rightLabel: 'After',
+};
+
+export function SliderVariants() {
+  return (
+    <Box style={{ display: 'grid', gap: 16, width: 500 }}>
+      {(['white', 'black'] as const).map((bg) =>
+        (['contrast', 'solid'] as const).map((sliderVariant) => (
+          <Compare
+            key={bg + sliderVariant}
+            aspectRatio="4/1"
+            sliderVariant={sliderVariant}
+            leftSection={<Box h="100%" bg={bg} />}
+            rightSection={<Box h="100%" bg={bg} />}
+          />
+        ))
+      )}
+    </Box>
+  );
+}
+
+export function LabelsAtEveryAngle() {
+  return (
+    <Box style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 240px)', gap: 16 }}>
+      {[0, 30, 90, 150, 180, 210, 270, 330].map((angle) => (
+        <Compare key={angle} angle={angle} {...gradients} />
+      ))}
+    </Box>
+  );
+}
+
+export function PressAnywhere() {
+  return (
+    <Compare
+      w={500}
+      changePositionOnPress
+      {...gradients}
+      leftSection={
+        <Box h="100%" p={60} bg="blue.2">
+          <a href="#link">Link</a> <button type="button">Button</button> <input />
+        </Box>
+      }
+    />
+  );
+}
+
+export function CustomHandle() {
+  return (
+    <Compare
+      w={500}
+      angle={30}
+      handle={
+        <Text px="sm" bg="white" c="black" size="xs" bdrs="xl" lh="28px">
+          Before | After
+        </Text>
+      }
+      {...gradients}
+    />
+  );
+}
+
+export function WithoutHandle() {
+  return <Compare w={500} withHandle={false} {...gradients} />;
+}
+
+export function HoverResetOnLeave() {
+  return <Compare w={500} variant="hover" withHandle hoverResetOnLeave {...gradients} />;
+}
+
+export function TransitionAndBoundMarks() {
+  return (
+    <Compare
+      w={500}
+      angle={30}
+      transition={300}
+      withBoundMarks
+      minDragBound={15}
+      maxDragBound={85}
+      {...gradients}
+    />
+  );
+}
+
+export function AutoPlayDwell() {
+  return (
+    <Compare
+      w={500}
+      autoPlay
+      autoPlayDwell={700}
+      autoPlayEasing="ease-in-out"
+      minDragBound={8}
+      maxDragBound={92}
+      {...gradients}
+    />
+  );
+}
