@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Project
-`@gfazioli/mantine-compare` — A Mantine 9 React component for side-by-side content comparison with a draggable, hoverable, or fixed split divider. Supports vertical, horizontal, and diagonal (arbitrary angle) dividers, drag boundaries, labels, auto-play with easing, disabled state, handle-only mode, and custom slider styling. Requires React 19 and TypeScript 6.
+`@gfazioli/mantine-compare` — A Mantine 9 React component for side-by-side content comparison with a draggable, hoverable, or fixed split divider. Requires React 19 and TypeScript 6.
 
 ## Commands
 | Command | Purpose |
@@ -29,84 +29,39 @@ Yarn workspaces monorepo with two workspaces: `package/` (npm package) and `docs
 
 ### Package Source (`package/src/`)
 ```
-Compare.tsx              # Component implementation (factory pattern)
-Compare.module.css       # CSS Modules with data-attribute selectors
-Compare.story.tsx        # Storybook stories
-CompareProps.story.tsx   # Storybook configurator story
-Compare.test.tsx         # Jest unit tests
-index.ts                 # Public exports
+Compare.tsx                    # Component: props, handlers, markup
+Compare.module.css             # States use :where(), so consumer classes win
+CompareChevrons.tsx            # Default icon of the contrast variant
+Compare.story.tsx, CompareProps.story.tsx
+Compare.test.tsx               # Markup and basics
+Compare.interaction.test.tsx   # Drag, press, transition, auto-play, keyboard, server HTML
+index.ts                       # Public exports
 lib/
-  compare-geometry.ts    # Geometry utilities (clip-path, polygon clipping, line-rect intersection)
+  compare-geometry.ts          # Pure geometry: clip, divider, handle shift, labels, cursor, arrows
+  use-animated-position.ts     # The position on screen, tweened toward the real one
+  use-auto-play.ts             # The auto-play loop
+  use-pointer-drag.ts          # Mouse or one finger, on the document, one update per frame
 ```
-
-Single-component package — `Compare` is the only exported component, built with Mantine's `factory<CompareFactory>` pattern.
 
 ### Build Pipeline
 Rollup bundles to dual ESM (`dist/esm/`) and CJS (`dist/cjs/`) with `'use client'` banner. CSS modules hashed with `hash-css-selector` (prefix `me`). TypeScript declarations via `rollup-plugin-dts`. CSS split into `styles.css` and `styles.layer.css`.
 
 ## Component Details
 
-### Factory pattern
-`Compare` uses Mantine's `factory<CompareFactory>` with `useProps`, `useStyles`, and `createVarsResolver` for CSS custom properties on `.root`.
-
-### Variants
-Three interaction modes via the `variant` prop:
-- **`drag`** (default): Click and drag the slider button to compare. Shows slider button with icon.
-- **`hover`**: Mouse position controls the split. No slider button.
-- **`fixed`**: Static split at `defaultPosition`. No interaction, no slider button.
-
-### Angle system
-The `angle` prop (0-360°) controls the divider orientation:
-- `0°` = vertical divider (left/right compare)
-- `90°` = horizontal divider (top/bottom compare)
-- Any value = diagonal divider using CSS `clip-path: polygon()`
-
-The geometry is computed in `package/src/lib/compare-geometry.ts` using Sutherland-Hodgman polygon clipping.
-
-### Controlled & uncontrolled
-- **Uncontrolled**: `defaultPosition` sets the initial position. Syncs when `defaultPosition` changes at runtime.
-- **Controlled**: `position` prop + `onPositionChange` callback via `useUncontrolled`.
-
-### Labels
-`leftLabel` and `rightLabel` render overlay text labels. Styled via `leftLabel`/`rightLabel` Styles API selectors.
-
-### Drag boundaries
-`minDragBound` and `maxDragBound` (0-100) limit the slider range. Respected by drag, keyboard, and auto-play.
-
-### Disabled state
-`disabled` prop blocks all interactions (drag, hover, keyboard). Renders with `data-disabled` and reduced opacity.
-
-### Handle-only mode
-`handleOnly` restricts drag to the handle button only — clicking/dragging the slider line does not move the position.
-
-### Auto-play
-`autoPlay` continuously animates the slider between min and max bounds using `requestAnimationFrame`. Pauses on hover (via ref, no re-render). Configuration:
-- `autoPlaySpeed` (1-100): higher = faster. Internally converted to ms-per-percent.
-- `autoPlayEasing`: `'linear'` (default), `'ease-in'`, `'ease-out'`, `'ease-in-out'`, `'spring'`. Modulates velocity based on position in the range.
-- Auto-play range clamped to 1-99% to avoid degenerate clip-path at edges with diagonal angles.
-
-### Slider styling
-- `sliderColor` — color of the divider line (theme color or CSS value)
-- `sliderWidth` — width in px (default 2)
-- Both exposed as CSS variables: `--compare-slider-color`, `--compare-slider-width`
-
-### Accessibility
-- Slider has `role="slider"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-label`
-- Keyboard: Arrow keys (`keyboardStep`, default 1%), Shift+Arrow (`keyboardShiftStep`, default 10%), Home/End
-- `tabIndex={0}` on slider for focus (not on `fixed` or `disabled`)
-- `aria-disabled` when disabled
-
-### CSS custom properties
-- `--compare-aspect-ratio` — container aspect ratio
-- `--compare-radius` — border radius from theme
-- `--compare-slider-color` — slider divider color
-- `--compare-slider-width` — slider divider width
-
-### Styles API selectors
-`root`, `leftSection`, `rightSection`, `slider`, `sliderLine`, `sliderButton`, `leftLabel`, `rightLabel`
+- **Two positions.** `position` is the real value (`onPositionChange`, `aria-valuenow`); `displayed` is what is drawn. They differ only during a tween (`transition`, a press, `hoverResetOnLeave`). `animateNext(ms)` announces that the next change animates.
+- **Geometry.** The slider is always rotated by `angle + 90`. Right angles clip with `inset()` and `--compare-split-position`; other angles clip with a `polygon()` from the measured box, or from `aspectRatio` before it is measured (server HTML).
+- **One press handler.** `handlePressStart` on the root serves the band, the handle and the content, so a consumer's `preventDefault` cancels them all. Content that is interactive or inside `data-no-compare-drag` never starts a drag.
+- **Consumer handlers** run before the component's own, from `attributes.root` and from the props.
+- **`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-valuetext` and `tabIndex`** go to the `role="slider"` element, never to the root.
+- **Auto-play** reads its pauses from refs on every frame; its effect restarts only when an auto-play prop changes. The range is clamped to 1–99.
+- **Focus.** The ring is drawn on `sliderButton`, or on the root when `data-no-handle` is set, from `data-focus-ring`.
+- **A new CSS variable** goes in `CompareCssVariables`, in `varsResolver` (as `undefined` when the stylesheet has the default) and in `docs/styles-api/`.
 
 ### Ref handling
 `ref` is extracted from props and merged with `containerRef` (for event handling) and `sizeRef` (from `useElementSize`) via `useMergedRef`.
+
+## Docs
+`docs/public/mountain.jpg` and `headphones.jpg` (Unsplash) are the only photos: one scene in two treatments. Demos read them from `docs/demos/photos.ts`, their code shows the deployed URL.
 
 ## Testing
 Jest with `jsdom` environment, `esbuild-jest` transform, CSS mocked via `identity-obj-proxy`. Tests use `@mantine-tests/core` render helper.
