@@ -152,13 +152,27 @@ export function usePointerDrag(options: UsePointerDragOptions) {
           unbindPressRef.current?.();
         }
       };
-      const handleEnd = () => {
+      const cancel = () => unbindPressRef.current?.();
+      const handleStart = (e: TouchEvent) => {
+        // This also sees the touch that got here: a second finger is what cancels
+        if (e.touches.length > 1) {
+          cancel();
+        }
+      };
+      const handleEnd = (e: TouchEvent) => {
+        if (findTouch(e.touches, origin.identifier)) {
+          return;
+        }
         press(origin);
         end();
       };
-      const cancel = () => unbindPressRef.current?.();
 
-      const unbind = listen({ touchmove: handleMove, touchend: handleEnd, touchcancel: cancel });
+      const unbind = listen({
+        touchstart: handleStart,
+        touchmove: handleMove,
+        touchend: handleEnd,
+        touchcancel: cancel,
+      });
       unbindPressRef.current = () => {
         unbindPressRef.current = null;
         unbind();
