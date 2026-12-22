@@ -27,6 +27,12 @@ It requires **Mantine 9.x** and **React 19**.
 
 [Mantine Compare](https://gfazioli.github.io/mantine-compare/) provides an interactive before/after viewer for any React nodes or images, with a slider you can drag, reveal on hover, or lock to a position.
 
+## Video tutorial
+
+[![Add a before/after slider to your page | Mantine Extensions Tutorial 11](https://i.ytimg.com/vi/ov2UNkMVvS8/maxresdefault.jpg)](https://www.youtube.com/watch?v=ov2UNkMVvS8)
+
+**Add a before/after slider to your page** (2:09): install Compare, give it a left and a right section and name them with labels, turn the divider with angle, move it with changePositionOnPress and the arrow keys, keep it inside minDragBound and maxDragBound, replace its handle, let it sweep with autoPlay and autoPlayDwell, and compare two versions of a function with the hover variant. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Features
 
 - 🎨 **Three interaction modes**: drag, hover (with an optional return on leave), and fixed

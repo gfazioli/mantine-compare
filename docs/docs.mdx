@@ -1,6 +1,7 @@
 import { Code, Table, Text } from '@mantine/core';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { InstallScript } from './components/InstallScript/InstallScript';
+import { Tutorial } from './components/Tutorial/Tutorial';
 import * as demos from './demos';
 
 > **Upgrading from v1?** v2 changes the default divider, the labels and some behaviors. See the [Upgrade guide](?t=migrations) for the full list and how to keep what you had.
@@ -217,6 +218,18 @@ export const Cap = ({ title, note }) => (
 `Compare` puts two pieces of content in the same box and lets the visitor move the divider between them. `leftSection` and `rightSection` take any content: images, code, video, your own components.
 
 <Demo data={demos.usage} />
+
+## Video tutorial
+
+<Tutorial
+  n={11}
+  id="ov2UNkMVvS8"
+  title="Add a before/after slider to your page"
+  summary="Install Compare, give it a left and a right section and name them with labels, turn the divider with angle, move it with changePositionOnPress and the arrow keys, keep it inside minDragBound and maxDragBound, replace its handle, let it sweep with autoPlay and autoPlayDwell, and compare two versions of a function with the hover variant."
+  version="2.0.0"
+  seconds={129}
+  published="2026-12-22"
+/>
 
 ## Angle
 
