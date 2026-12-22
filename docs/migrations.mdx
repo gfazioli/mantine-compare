@@ -1,0 +1,97 @@
+import { Code, Table } from '@mantine/core';
+
+## Upgrade guide
+
+This page collects the **breaking changes** and **migration steps** for each major version of `@gfazioli/mantine-compare`. If you are starting a new project, you can skip this page: everything here is about updating existing code from an older version.
+
+New features that do not break anything are **not** listed here. See the [GitHub Releases](https://github.com/gfazioli/mantine-compare/releases) page for the full changelog.
+
+## v2
+
+v2 brings `Compare` closer to the core `CompareSlider`: a divider that reads on any picture, labels that belong to their section, and better keyboard, touch and screen reader support. The props of v1 keep their names, and Mantine 9 is still the only requirement.
+
+### Breaking changes in v2
+
+<Table.ScrollContainer minWidth={480}>
+<Table withTableBorder withColumnBorders verticalSpacing="xs" my="md">
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>v2</Table.Th>
+      <Table.Th>To keep the v1 behavior</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td>The divider and its handle are white with a dark edge, and the default icon is two chevrons</Table.Td>
+      <Table.Td><Code>{'sliderVariant="solid"'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Each label sits on its own section at every angle, and the divider wipes it</Table.Td>
+      <Table.Td><Code>{'labelPlacement="corners"'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'disabled'}</Code> fades the divider and the handle, not the content</Table.Td>
+      <Table.Td>Set <Code>{'--compare-disabled-opacity'}</Code> to 0.6 and <Code>{'--compare-disabled-slider-opacity'}</Code> to 1 with <Code>{'vars'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The arrow keys follow the divider: at 90° ArrowDown moves it down</Table.Td>
+      <Table.Td>Not available</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'aria-label'}</Code>, <Code>{'aria-labelledby'}</Code>, <Code>{'aria-describedby'}</Code> and <Code>{'tabIndex'}</Code> go to the slider, not to the root</Table.Td>
+      <Table.Td><Code>{'attributes={{ root: { … } }}'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The handle is no longer a button, so each Compare is a single Tab stop</Table.Td>
+      <Table.Td>Not available</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The focus ring follows the theme and surrounds the handle</Table.Td>
+      <Table.Td>Style <Code>{'slider'}</Code> with the Styles API</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>On a touch screen a swipe outside the divider scrolls the page</Table.Td>
+      <Table.Td><Code>{"styles={{ root: { touchAction: 'none' } }}"}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Auto-play runs at the speed it declares, up to 50% faster than before, and pauses for the keyboard and for a drag</Table.Td>
+      <Table.Td>Lower <Code>{'autoPlaySpeed'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The cursors state the direction of travel</Table.Td>
+      <Table.Td><Code>{"styles={{ slider: { cursor: 'move' } }}"}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The handle is centered by the slider, without <Code>{'transform: translate(-50%, -50%)'}</Code></Table.Td>
+      <Table.Td>Remove the translate from your <Code>{'sliderButton'}</Code> styles</Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+</Table.ScrollContainer>
+
+### Migration from v1 to v2
+
+1. Update the package: `yarn add @gfazioli/mantine-compare@^2`.
+2. Look at each `Compare` in your app. If you want the look of v1 back, set the two props that changed it:
+
+```tsx
+<Compare sliderVariant="solid" labelPlacement="corners" />
+```
+
+To set them once for the whole app, use the theme:
+
+```tsx
+import { Compare } from '@gfazioli/mantine-compare';
+import { createTheme } from '@mantine/core';
+
+const theme = createTheme({
+  components: {
+    Compare: Compare.extend({
+      defaultProps: { sliderVariant: 'solid', labelPlacement: 'corners' },
+    }),
+  },
+});
+```
+
+3. If you style `sliderButton`, remove `translate(-50%, -50%)` from its `transform`.
+4. If you pass `aria-label` or `tabIndex` and need them on the root, move them to `attributes`.
