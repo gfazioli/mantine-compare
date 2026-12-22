@@ -1,22 +1,36 @@
+/* The states use :where, so a class passed with `classNames` always wins */
 .root {
+  --compare-slider-outline-color: rgb(0 0 0 / 0.45);
+  --compare-slider-button-size: rem(34px);
+  --compare-slider-button-shadow:
+    0 0 0 rem(1px) var(--compare-slider-outline-color), 0 rem(2px) rem(6px) rgb(0 0 0 / 0.3);
+  --compare-label-offset: rem(12px);
+
   position: relative;
   width: 100%;
   aspect-ratio: var(--compare-aspect-ratio);
   overflow: hidden;
-  touch-action: none;
   user-select: none;
   border-radius: calc(var(--compare-radius));
 }
 
-/* Fixed variant - no pointer events on slider */
-.root[data-variant='fixed'] .slider {
+/* A press anywhere starts a drag, so the page scrolls only across the direction of travel */
+.root:where([data-press-axis='x']) {
+  touch-action: pan-y;
+}
+
+.root:where([data-press-axis='y']) {
+  touch-action: pan-x;
+}
+
+/* Disabled state: the control fades, the content stays readable */
+.root:where([data-disabled]) {
+  opacity: var(--compare-disabled-opacity, 1);
   pointer-events: none;
 }
 
-/* Disabled state */
-.root[data-disabled] {
-  opacity: 0.6;
-  pointer-events: none;
+:where(.root[data-disabled]) .slider {
+  opacity: var(--compare-disabled-slider-opacity, 0.5);
 }
 
 .leftSection,
@@ -30,16 +44,23 @@
 
 .slider {
   position: absolute;
-  cursor: move;
+  cursor: var(--compare-slider-cursor, ew-resize);
+  touch-action: none;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
+  outline: none;
 }
 
-.slider:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-5);
-  outline-offset: 2px;
+/* Fixed variant - no pointer events on slider */
+:where(.root[data-variant='fixed']) .slider {
+  pointer-events: none;
+}
+
+:where(.root[data-handle-only]) .slider {
+  cursor: default;
+  touch-action: auto;
 }
 
 .sliderLine {
@@ -54,28 +75,122 @@
   pointer-events: none;
 }
 
+/* Centered by the slider. The shift keeps the whole handle inside the box at both ends */
 .sliderButton {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  left: var(--compare-slider-button-shift-x, 0);
+  top: var(--compare-slider-button-shift-y, 0);
+  rotate: var(--compare-slider-button-rotation, 0deg);
+  flex: none;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
   z-index: 2;
-  transition: transform 150ms ease;
-  pointer-events: auto;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sliderButton > * {
+  pointer-events: none;
+}
+
+/* Touch target of at least 44px, whatever the size of the handle */
+.sliderButton::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - rem(44px)) / 2));
+  border-radius: 50%;
+}
+
+.sliderButton[data-custom] {
+  border-radius: var(--mantine-radius-xl);
+}
+
+.sliderButton[data-custom]::before {
+  border-radius: 0;
 }
 
 .sliderButton:hover {
-  transform: translate(-50%, -50%) scale(1.1);
+  transform: scale(1.1);
+}
+
+:where(.root[data-slider-variant='contrast']) .sliderLine {
+  background-color: var(--compare-slider-color, var(--mantine-color-white));
+  box-shadow: 0 0 0 rem(1px) var(--compare-slider-outline-color);
+}
+
+/* Without a handle the line is the control, so it never gets too thin */
+:where(.root[data-slider-variant='contrast'][data-variant='drag'][data-no-handle]) .sliderLine {
+  height: max(3px, var(--compare-slider-width, 2px));
+}
+
+:where(.root[data-slider-variant='contrast']) .sliderButton:where(:not([data-custom])) {
+  width: var(--compare-slider-button-size);
+  height: var(--compare-slider-button-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(
+    --compare-slider-button-bg,
+    var(--compare-slider-color, var(--mantine-color-white))
+  );
+  color: var(--compare-slider-button-color, var(--mantine-color-black));
+  box-shadow: var(--compare-slider-button-shadow);
+}
+
+:where(.root[data-slider-variant='contrast']) .sliderButton:hover {
+  transform: scale(1.06);
+}
+
+:where(.root[data-dragging]) .slider,
+:where(.root[data-dragging]) .sliderButton {
+  cursor: grabbing;
+}
+
+:where(.root[data-dragging]) .sliderButton,
+:where(.root[data-dragging]) .sliderButton:hover {
+  transform: scale(0.96);
+}
+
+/* Hover variant: the divider follows the pointer, there is nothing to grab */
+:where(.root[data-variant='hover']) .slider,
+:where(.root[data-variant='hover']) .sliderButton {
+  cursor: inherit;
+}
+
+:where(.root[data-variant='hover']) .sliderButton,
+:where(.root[data-variant='hover']) .sliderButton:hover {
+  transform: none;
+}
+
+/* The focus ring goes on the handle, or around the whole box when there is no handle */
+.slider:where([data-focus-ring='auto']):focus-visible .sliderButton,
+.slider:where([data-focus-ring='always']):focus .sliderButton,
+.root[data-no-handle]:has(> .slider:where([data-focus-ring='auto']):focus-visible),
+.root[data-no-handle]:has(> .slider:where([data-focus-ring='always']):focus) {
+  outline: rem(2px) solid var(--mantine-color-focus-ring, var(--mantine-primary-color-filled));
+  outline-offset: rem(2px);
+}
+
+.boundMark {
+  position: absolute;
+  height: 1px;
+  z-index: 1;
+  background-color: rgb(255 255 255 / 0.5);
+  box-shadow: 0 0 0 rem(1px) var(--compare-slider-outline-color);
+  pointer-events: none;
 }
 
 .leftLabel,
 .rightLabel {
   position: absolute;
+  top: var(--compare-label-offset);
   z-index: 3;
   padding: 4px 12px;
   border-radius: var(--mantine-radius-sm);
-  background-color: light-dark(rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.15));
-  color: var(--mantine-color-white);
+  background-color: var(--compare-label-bg, rgb(0 0 0 / 0.6));
+  color: var(--compare-label-color, var(--mantine-color-white));
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   pointer-events: none;
@@ -83,11 +198,64 @@
 }
 
 .leftLabel {
-  top: 12px;
-  left: 12px;
+  left: var(--compare-label-offset);
 }
 
 .rightLabel {
-  top: 12px;
-  right: 12px;
+  right: var(--compare-label-offset);
+}
+
+:where(.root[data-label-placement='corners']) > .leftLabel,
+:where(.root[data-label-placement='corners']) > .rightLabel {
+  background-color: var(
+    --compare-label-bg,
+    light-dark(rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.15))
+  );
+}
+
+:where(.root[data-label-placement='section'] > :is(.leftSection, .rightSection)) > .leftLabel,
+:where(.root[data-label-placement='section'] > :is(.leftSection, .rightSection)) > .rightLabel {
+  inset: auto;
+  z-index: 1;
+  white-space: nowrap;
+
+  &:where([data-x='left']) {
+    left: var(--compare-label-offset);
+  }
+
+  &:where([data-x='right']) {
+    right: var(--compare-label-offset);
+  }
+
+  &:where([data-y='top']) {
+    top: var(--compare-label-offset);
+  }
+
+  &:where([data-y='bottom']) {
+    bottom: var(--compare-label-offset);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sliderButton {
+    transition: none;
+  }
+
+  :where(.root) .sliderButton,
+  :where(.root[data-slider-variant]) .sliderButton:hover,
+  :where(.root[data-dragging]) .sliderButton,
+  :where(.root[data-dragging]) .sliderButton:hover {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(.root) .sliderLine {
+    background-color: CanvasText;
+    box-shadow: none;
+  }
+
+  :where(.root[data-slider-variant='contrast']) .sliderButton:where(:not([data-custom])) {
+    border: 1px solid CanvasText;
+  }
 }

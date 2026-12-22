@@ -2,36 +2,54 @@ import {
   ActionIcon,
   Box,
   createVarsResolver,
-  Factory,
   factory,
+  getContrastColor,
   getRadius,
   getThemeColor,
-  StylesApiProps,
   Text,
+  useMantineTheme,
   useProps,
   useStyles,
   type BoxProps,
+  type ElementProps,
+  type Factory,
   type MantineColor,
   type MantineRadius,
+  type StylesApiProps,
 } from '@mantine/core';
-import { useElementSize, useMergedRef, useUncontrolled } from '@mantine/hooks';
+import {
+  useElementSize,
+  useIsomorphicEffect,
+  useMergedRef,
+  useReducedMotion,
+  useUncontrolled,
+} from '@mantine/hooks';
 import { IconArrowsLeftRight } from '@tabler/icons-react';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useImperativeHandle, useMemo, useRef } from 'react';
+import { CompareChevrons } from './CompareChevrons';
 import {
   clampNumber,
-  clipPolygonHalfPlane,
-  getLineSegmentInRect,
-  getNormalFromAngle,
+  getArrowDirection,
+  getBounds,
+  getPositionFromPoint,
+  getTravelCursor,
+  isHorizontalTravel,
   normalizeAngle,
-  projectCornersRange,
-  projectPoint,
-  toClipPathPolygon,
-  type Point,
 } from './lib/compare-geometry';
+import { getCompareLayout, toPercent } from './lib/compare-layout';
+import { useAnimatedPosition } from './lib/use-animated-position';
+import { useAutoPlay, type CompareAutoPlayEasing } from './lib/use-auto-play';
+import { usePointerDrag } from './lib/use-pointer-drag';
 import classes from './Compare.module.css';
 
 /** Available compare variants */
 export type CompareVariant = 'fixed' | 'drag' | 'hover';
+
+/** Available looks of the divider and its handle */
+export type CompareSliderVariant = 'solid' | 'contrast';
+
+/** Where the labels are placed */
+export type CompareLabelPlacement = 'corners' | 'section';
 
 export type CompareStylesNames =
   | 'root'
@@ -41,17 +59,30 @@ export type CompareStylesNames =
   | 'sliderLine'
   | 'sliderButton'
   | 'leftLabel'
-  | 'rightLabel';
+  | 'rightLabel'
+  | 'boundMark';
 
 export type CompareCssVariables = {
   root:
     | '--compare-aspect-ratio'
     | '--compare-radius'
     | '--compare-slider-color'
-    | '--compare-slider-width';
+    | '--compare-slider-width'
+    | '--compare-split-position'
+    | '--compare-slider-outline-color'
+    | '--compare-slider-button-size'
+    | '--compare-slider-button-bg'
+    | '--compare-slider-button-color'
+    | '--compare-slider-button-shadow'
+    | '--compare-label-bg'
+    | '--compare-label-color'
+    | '--compare-label-offset'
+    | '--compare-disabled-opacity'
+    | '--compare-disabled-slider-opacity';
 };
 
-export interface CompareProps extends BoxProps, StylesApiProps<CompareFactory> {
+export interface CompareProps
+  extends BoxProps, StylesApiProps<CompareFactory>, ElementProps<'div'> {
   /** Compare component variant @default 'drag' */
   variant?: CompareVariant;
 
@@ -84,6 +115,32 @@ export interface CompareProps extends BoxProps, StylesApiProps<CompareFactory> {
   /** Callback when the slider position changes */
   onPositionChange?: (position: number) => void;
 
+  /**
+   * Animates the changes made with the keyboard or from outside: `true` for 150ms, a number for
+   * a duration in ms. Changes under 5 points, drags, `variant="hover"` and `autoPlay` stay instant.
+   * @default false
+   */
+  transition?: boolean | number;
+
+  /**
+   * A press on the content moves the divider there and starts a drag. Ignored on interactive
+   * elements, inside `data-no-compare-drag`, with `handleOnly` and outside `variant="drag"`.
+   * @default false
+   */
+  changePositionOnPress?: boolean;
+
+  /** With `variant="hover"`, the divider goes back to `defaultPosition` when the pointer leaves @default false */
+  hoverResetOnLeave?: boolean;
+
+  /** Shows the handle. By default the `drag` variant has one, `hover` does not; `fixed` never shows it */
+  withHandle?: boolean;
+
+  /** Replaces the whole handle, and stays upright at every angle. `sliderIcon` is then ignored */
+  handle?: React.ReactNode;
+
+  /** Look of the divider and its handle: `contrast` reads on any content, `solid` is a plain dark line @default 'contrast' */
+  sliderVariant?: CompareSliderVariant;
+
   /** Icon for the slider button */
   sliderIcon?: React.ReactNode;
 
@@ -92,6 +149,16 @@ export interface CompareProps extends BoxProps, StylesApiProps<CompareFactory> {
 
   /** Maximum drag boundary in percentage (0-100) @default 100 */
   maxDragBound?: number;
+
+  /** Marks the drag boundaries with a thin line during a drag @default false */
+  withBoundMarks?: boolean;
+
+  /**
+   * `section` puts each label on its own section, whatever the angle, and lets the divider wipe it.
+   * `corners` pins both labels to the top corners, above the divider.
+   * @default 'section'
+   */
+  labelPlacement?: CompareLabelPlacement;
 
   /** Label displayed on the left section */
   leftLabel?: React.ReactNode;
@@ -108,7 +175,7 @@ export interface CompareProps extends BoxProps, StylesApiProps<CompareFactory> {
   /** Keyboard step size with Shift key @default 10 */
   keyboardShiftStep?: number;
 
-  /** Slider divider color */
+  /** Slider divider color, and handle color with `sliderVariant="contrast"` */
   sliderColor?: MantineColor;
 
   /** Slider divider width in px @default 2 */
@@ -121,9 +188,12 @@ export interface CompareProps extends BoxProps, StylesApiProps<CompareFactory> {
   autoPlaySpeed?: number;
 
   /** Auto-play easing function @default 'linear' */
-  autoPlayEasing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'spring';
+  autoPlayEasing?: CompareAutoPlayEasing;
 
-  /** Only allow drag from the handle button, not the entire slider line @default false */
+  /** Auto-play rest at each end, in ms @default 0 */
+  autoPlayDwell?: number;
+
+  /** Only allow drag from the handle button, not the entire slider line. Ignored without a handle @default false */
   handleOnly?: boolean;
 }
 
@@ -146,19 +216,81 @@ const defaultProps: Partial<CompareProps> = {
   keyboardStep: 1,
   keyboardShiftStep: 10,
   sliderWidth: 2,
+  sliderVariant: 'contrast',
+  labelPlacement: 'section',
   autoPlaySpeed: 50,
 };
 
+/** Duration of `transition={true}`, the same as core's CompareSlider */
+const TRANSITION_DURATION = 150;
+const PRESS_DURATION = 120;
+const HOVER_RESET_DURATION = 250;
+
+const INTERACTIVE_SELECTOR = [
+  'input',
+  'textarea',
+  'select',
+  'button',
+  'a[href]',
+  'label',
+  'summary',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]:not([tabindex="-1"])',
+  '[role="option"]',
+  '[role="menuitem"]',
+  '[role="listbox"]',
+  '[role="menu"]',
+  '[role="slider"]',
+  '[data-no-compare-drag]',
+].join(',');
+
 const varsResolver = createVarsResolver<CompareFactory>(
-  (theme, { aspectRatio, radius, sliderColor, sliderWidth }) => ({
+  (theme, { aspectRatio, radius, sliderColor, sliderWidth, sliderVariant }) => ({
     root: {
       '--compare-aspect-ratio': aspectRatio || '16/9',
       '--compare-radius': radius === undefined ? undefined : getRadius(radius),
       '--compare-slider-color': sliderColor ? getThemeColor(sliderColor, theme) : undefined,
       '--compare-slider-width': sliderWidth !== undefined ? `${sliderWidth}px` : undefined,
+      '--compare-slider-button-color':
+        sliderColor && sliderVariant === 'contrast'
+          ? getContrastColor({ color: sliderColor, theme, autoContrast: true })
+          : undefined,
+
+      // Set at render, or by the consumer through `vars`: the defaults are in the stylesheet
+      '--compare-split-position': undefined,
+      '--compare-slider-outline-color': undefined,
+      '--compare-slider-button-size': undefined,
+      '--compare-slider-button-bg': undefined,
+      '--compare-slider-button-shadow': undefined,
+      '--compare-label-bg': undefined,
+      '--compare-label-color': undefined,
+      '--compare-label-offset': undefined,
+      '--compare-disabled-opacity': undefined,
+      '--compare-disabled-slider-opacity': undefined,
     },
   })
 );
+
+/** Rounds a position to the decimals of the keyboard step */
+function roundPosition(position: number, keyboardStep: number | undefined) {
+  const decimals = String(keyboardStep ?? 1).split('.')[1]?.length ?? 0;
+  return Number(clampNumber(position, 0, 100).toFixed(Math.min(decimals, 4)));
+}
+
+function isFocusVisible(element: Element) {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
+
+/** Calls the handlers in order: those of the consumer come first */
+function chain<E>(...handlers: Array<((event: E) => void) | undefined>) {
+  return (event: E) => handlers.forEach((handler) => handler?.(event));
+}
 
 export const Compare = factory<CompareFactory>((_props) => {
   const { ref, ...restProps } = _props as typeof _props & { ref?: React.Ref<HTMLDivElement> };
@@ -174,9 +306,17 @@ export const Compare = factory<CompareFactory>((_props) => {
     position: positionProp,
     defaultPosition,
     onPositionChange,
+    transition,
+    changePositionOnPress,
+    hoverResetOnLeave,
+    withHandle,
+    handle,
+    sliderVariant,
     sliderIcon,
     minDragBound,
     maxDragBound,
+    withBoundMarks,
+    labelPlacement,
     leftLabel,
     rightLabel,
     disabled,
@@ -187,6 +327,7 @@ export const Compare = factory<CompareFactory>((_props) => {
     autoPlay,
     autoPlaySpeed,
     autoPlayEasing,
+    autoPlayDwell,
     handleOnly,
     classNames,
     style,
@@ -194,10 +335,37 @@ export const Compare = factory<CompareFactory>((_props) => {
     unstyled,
     vars,
     className,
+    attributes,
+    tabIndex,
+    onMouseMove,
+    onPointerEnter,
+    onPointerLeave,
+    onMouseLeave,
+    onMouseDown,
+    onTouchStart,
+    onKeyDown,
+    onFocus,
+    onBlur,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    'aria-valuetext': ariaValuetext,
     ...others
   } = props;
 
+  const theme = useMantineTheme();
+  const reduceMotion = useReducedMotion() && theme.respectReducedMotion;
+
   const normalizedAngle = normalizeAngle(angle);
+  const [minBound, maxBound] = getBounds(minDragBound, maxDragBound);
+  const isInteractive = variant !== 'fixed' && !disabled;
+  const isHover = variant === 'hover';
+  const isAutoPlaying = !!autoPlay && !reduceMotion;
+  const hasHandle = variant !== 'fixed' && (withHandle ?? variant === 'drag');
+  const isHandleOnly = !!handleOnly && hasHandle;
+  const isPressable =
+    !!changePositionOnPress && variant === 'drag' && isInteractive && !isHandleOnly;
+  const isCustomHandle = handle !== undefined && handle !== null;
 
   const getStyles = useStyles<CompareFactory>({
     name: 'Compare',
@@ -208,409 +376,415 @@ export const Compare = factory<CompareFactory>((_props) => {
     classNames,
     styles,
     unstyled,
+    attributes,
     vars,
     varsResolver,
   });
 
+  /** Where the divider rests: at the start, and after a hover that resets */
+  const restPosition = defaultPosition ?? 50;
+
   const [position, setPosition] = useUncontrolled({
     value: positionProp,
-    defaultValue: defaultPosition ?? 50,
+    defaultValue: restPosition,
     finalValue: 50,
     onChange: onPositionChange,
   });
 
   // Sync position when defaultPosition changes in uncontrolled mode
   const prevDefaultPosition = useRef(defaultPosition);
-  useEffect(() => {
+  useIsomorphicEffect(() => {
     if (positionProp === undefined && defaultPosition !== prevDefaultPosition.current) {
       prevDefaultPosition.current = defaultPosition;
-      setPosition(defaultPosition ?? 50);
+      setPosition(restPosition);
     }
-  }, [defaultPosition, positionProp, setPosition]);
+  }, [defaultPosition, restPosition, positionProp, setPosition]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
 
+  const { ref: sizeRef, width, height } = useElementSize<HTMLDivElement>();
   const {
-    ref: sizeRef,
-    width: containerWidth,
-    height: containerHeight,
+    ref: buttonSizeRef,
+    width: buttonWidth,
+    height: buttonHeight,
   } = useElementSize<HTMLDivElement>();
 
-  const mergedRef = useMergedRef(ref as React.Ref<HTMLDivElement>, containerRef, sizeRef);
+  // The ref of the consumer is on its own: an inline one would start the measure again every time
+  const rootRef = useMergedRef(containerRef, sizeRef);
+  useImperativeHandle(ref, () => containerRef.current as HTMLDivElement, []);
+  const mergedButtonRef = useMergedRef(buttonRef, buttonSizeRef);
 
-  // Auto-play
-  const autoPlayDirection = useRef(1);
-  const autoPlayRaf = useRef<number>(0);
-  const autoPlayPosition = useRef(position);
   const isHoveredRef = useRef(false);
+  const isFocusedRef = useRef(false);
 
-  // Keep auto-play position in sync with external changes
-  useEffect(() => {
-    autoPlayPosition.current = position;
-  }, [position]);
+  const resetHover = () => {
+    animateNext(HOVER_RESET_DURATION, restPosition);
+    setPosition(restPosition);
+  };
 
-  useEffect(() => {
-    if (!autoPlay || disabled) {
-      return undefined;
+  const updatePosition = (clientX: number, clientY: number, duration: number | null = null) => {
+    if (!containerRef.current || !isInteractive) {
+      return;
     }
 
-    // Clamp to 1-99 to avoid degenerate clip-path at edges (especially with diagonal angles)
-    const minBound = Math.max(minDragBound ?? 0, 1);
-    const maxBound = Math.min(maxDragBound ?? 100, 99);
-    // Convert speed (1-100) to ms per 1%: speed 100 → 5ms, speed 1 → 100ms
-    const clampedSpeed = clampNumber(autoPlaySpeed ?? 50, 1, 100);
-    const baseMsPerPercent = 105 - clampedSpeed;
-    const easing = autoPlayEasing ?? 'linear';
-    let lastTime = performance.now();
-
-    // Easing multiplier based on normalized position in range (0-1).
-    // Base 0.3 = minimum 30% speed to prevent stalling at edges.
-    // Range 1.7 = reaches 2.0x at peak (0.3 + 1.7). Spring uses 0.2/1.8 for wider range.
-    const getEasingMultiplier = (t: number): number => {
-      switch (easing) {
-        case 'ease-in':
-          return 0.3 + 1.7 * t * t;
-        case 'ease-out':
-          return 0.3 + 1.7 * (1 - (1 - t) * (1 - t));
-        case 'ease-in-out':
-          return 0.3 + 1.7 * (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
-        case 'spring': {
-          const center = Math.abs(t - 0.5) * 2;
-          return 0.2 + 1.8 * (1 - center * center);
-        }
-        default:
-          return 1;
-      }
-    };
-
-    const animate = (now: number) => {
-      const delta = now - lastTime;
-      lastTime = now;
-
-      // Pause animation on hover — skip position update but keep RAF running
-      if (isHoveredRef.current) {
-        autoPlayRaf.current = requestAnimationFrame(animate);
-        return;
-      }
-
-      const range = maxBound - minBound;
-      const normalizedT = range > 0 ? (autoPlayPosition.current - minBound) / range : 0.5;
-      const easingMultiplier = getEasingMultiplier(normalizedT);
-      const step = (delta / baseMsPerPercent) * easingMultiplier;
-      let next = autoPlayPosition.current + step * autoPlayDirection.current;
-
-      if (next >= maxBound) {
-        next = maxBound;
-        autoPlayDirection.current = -1;
-      } else if (next <= minBound) {
-        next = minBound;
-        autoPlayDirection.current = 1;
-      }
-
-      autoPlayPosition.current = next;
-      setPosition(next);
-
-      autoPlayRaf.current = requestAnimationFrame(animate);
-    };
-
-    autoPlayRaf.current = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(autoPlayRaf.current);
-    };
-  }, [autoPlay, disabled, minDragBound, maxDragBound, autoPlaySpeed, autoPlayEasing, setPosition]);
-
-  const geometry = useMemo(() => {
-    const width = containerWidth;
-    const height = containerHeight;
-    const pos = clampNumber(position, 0, 100);
-
-    const normal = getNormalFromAngle(normalizedAngle);
-
-    if (width <= 0 || height <= 0) {
-      const lineAngle = normalizedAngle + 90;
-      return {
-        leftClipPath: undefined as string | undefined,
-        rightClipPath: undefined as string | undefined,
-        lineAngle,
-        sliderStyle: {
-          left: '50%',
-          top: '50%',
-          width: '100%',
-          height: '48px',
-          transform: `translate(-50%, -50%) rotate(${lineAngle}deg)`,
-        } as React.CSSProperties,
-      };
+    const rect = containerRef.current.getBoundingClientRect();
+    const value = getPositionFromPoint(rect.width, rect.height, normalizedAngle, {
+      x: clientX - rect.left,
+      y: clientY - rect.top,
+    });
+    if (value === null) {
+      return;
     }
 
-    const { corners, min, max } = projectCornersRange(width, height, normal);
-    const p = min + (pos / 100) * (max - min);
+    const next = clampNumber(value, minBound, maxBound);
+    animateNext(duration, next);
+    setPosition(next);
+  };
 
-    const leftPoly = clipPolygonHalfPlane(corners, normal, p, true);
-    const rightPoly = clipPolygonHalfPlane(corners, normal, p, false);
-
-    const leftClipPath = toClipPathPolygon(leftPoly, width, height);
-    const rightClipPath = toClipPathPolygon(rightPoly, width, height);
-
-    const segment = getLineSegmentInRect(width, height, normal, p);
-    if (!segment) {
-      const lineAngle = normalizedAngle + 90;
-      return {
-        leftClipPath,
-        rightClipPath,
-        lineAngle,
-        sliderStyle: {
-          left: '50%',
-          top: '50%',
-          width: '100%',
-          height: '48px',
-          transform: `translate(-50%, -50%) rotate(${lineAngle}deg)`,
-        } as React.CSSProperties,
-      };
-    }
-
-    const [a, b] = segment;
-    const mid: Point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const length = Math.sqrt(dx * dx + dy * dy);
-    const lineAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-    return {
-      leftClipPath,
-      rightClipPath,
-      lineAngle,
-      sliderStyle: {
-        left: `${mid.x}px`,
-        top: `${mid.y}px`,
-        width: `${length}px`,
-        height: '48px',
-        transform: `translate(-50%, -50%) rotate(${lineAngle}deg)`,
-      } as React.CSSProperties,
-    };
-  }, [containerWidth, containerHeight, normalizedAngle, position]);
-
-  const sliderIconRotation = normalizedAngle - geometry.lineAngle;
-
-  const resolvedSliderIcon = (
-    <Box style={{ transform: `rotate(${sliderIconRotation}deg)`, transformOrigin: 'center' }}>
-      {sliderIcon ?? <IconArrowsLeftRight size={16} data-compare-default-icon />}
-    </Box>
-  );
-
-  const updatePosition = useCallback(
-    (clientX: number, clientY: number) => {
-      if (!containerRef.current || disabled) {
-        return;
+  const drag = usePointerDrag({
+    onMove: updatePosition,
+    onEnd: () => {
+      holdAutoPlay();
+      if (isHover && hoverResetOnLeave && !isHoveredRef.current && isInteractive) {
+        resetHover();
       }
-
-      const rect = containerRef.current.getBoundingClientRect();
-
-      const x = clampNumber(clientX - rect.left, 1, rect.width - 1);
-      const y = clampNumber(clientY - rect.top, 1, rect.height - 1);
-
-      const normal = getNormalFromAngle(normalizedAngle);
-      const { min, max } = projectCornersRange(rect.width, rect.height, normal);
-      const denom = max - min;
-
-      if (Math.abs(denom) < 1e-9) {
-        return;
-      }
-
-      const value = projectPoint(normal, { x, y });
-      const rawPosition = ((value - min) / denom) * 100;
-
-      const minBound = clampNumber(minDragBound ?? 0, 0, 100);
-      const maxBound = clampNumber(maxDragBound ?? 100, 0, 100);
-      const effectiveMin = Math.min(minBound, maxBound);
-      const effectiveMax = Math.max(minBound, maxBound);
-
-      const newPosition = clampNumber(rawPosition, effectiveMin, effectiveMax);
-
-      setPosition(newPosition);
     },
-    [normalizedAngle, disabled, minDragBound, maxDragBound, setPosition]
-  );
+  });
 
-  // Use stable refs for document listeners to avoid stale closure issues
-  const updatePositionRef = useRef(updatePosition);
-  updatePositionRef.current = updatePosition;
+  const {
+    displayed,
+    animateNext,
+    stop: stopAnimation,
+  } = useAnimatedPosition(position, {
+    duration: transition === true ? TRANSITION_DURATION : Number(transition || 0),
+    instant: drag.dragging || isHover || (isAutoPlaying && !disabled),
+    disabled: reduceMotion,
+  });
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    updatePositionRef.current(e.clientX, e.clientY);
-  }, []);
-
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    if (e.touches.length > 0) {
-      updatePositionRef.current(e.touches[0].clientX, e.touches[0].clientY);
+  const { end: endDrag } = drag;
+  useIsomorphicEffect(() => {
+    if (!isInteractive) {
+      endDrag();
     }
-  }, []);
+  }, [isInteractive, endDrag]);
 
-  const handleMouseUp = useCallback(() => {
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
-  }, [handleMouseMove]);
+  const { hold: holdAutoPlay } = useAutoPlay({
+    active: isAutoPlaying && !disabled,
+    position,
+    setPosition,
+    min: minBound,
+    max: maxBound,
+    speed: autoPlaySpeed ?? 50,
+    easing: autoPlayEasing ?? 'linear',
+    dwell: autoPlayDwell ?? 0,
+    rootRef: containerRef,
+    isPaused: () => isHoveredRef.current || isFocusedRef.current || drag.draggingRef.current,
+  });
 
-  const handleTouchEnd = useCallback(() => {
-    document.removeEventListener(
-      'touchmove',
-      handleTouchMove as EventListener,
-      {
-        passive: false,
-      } as AddEventListenerOptions
+  const drawnPosition = clampNumber(displayed, 0, 100);
+
+  const layout = getCompareLayout({
+    width,
+    height,
+    handleWidth: buttonWidth,
+    handleHeight: buttonHeight,
+    aspectRatio,
+    angle: normalizedAngle,
+    position: drawnPosition,
+  });
+
+  const rootProps = getStyles('root', {
+    style: { '--compare-split-position': toPercent(drawnPosition) } as React.CSSProperties,
+  }) as ReturnType<typeof getStyles> & React.HTMLAttributes<HTMLDivElement>;
+
+  const travelAxis = isHorizontalTravel(normalizedAngle) ? 'x' : 'y';
+
+  const startDrag = (event: React.MouseEvent | React.TouchEvent) => {
+    stopAnimation();
+    drag.start(event.nativeEvent);
+  };
+
+  /** One handler for the band, the handle and the content, so a consumer can cancel them all */
+  const handlePressStart = (
+    event: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>,
+    point: { clientX: number; clientY: number }
+  ) => {
+    const target = event.target as Element;
+    const root = containerRef.current;
+
+    // React events also bubble from the portals rendered by the content
+    if (
+      event.defaultPrevented ||
+      !isInteractive ||
+      drag.draggingRef.current ||
+      !root?.contains(target)
+    ) {
+      return;
+    }
+
+    if (sliderRef.current?.contains(target)) {
+      if (!isHandleOnly || buttonRef.current?.contains(target)) {
+        startDrag(event);
+      }
+      return;
+    }
+
+    const interactive = target.closest(INTERACTIVE_SELECTOR);
+    if (!isPressable || (interactive && interactive !== root && root.contains(interactive))) {
+      return;
+    }
+
+    const press = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
+      updatePosition(clientX, clientY, PRESS_DURATION);
+      sliderRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    };
+
+    if ('touches' in event) {
+      drag.startTouchPress(event.nativeEvent, travelAxis, press);
+      return;
+    }
+    // No native drag of an image, and the focus goes to the slider
+    event.preventDefault();
+    drag.start(event.nativeEvent);
+    press(point);
+  };
+
+  const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.button === 0) {
+      handlePressStart(event, event);
+    }
+  };
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.changedTouches?.[0] ?? event.touches[0];
+    if (touch) {
+      handlePressStart(event, touch);
+    }
+  };
+
+  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    // A drag has its own listener on the document
+    if (isHover && isInteractive && !drag.draggingRef.current) {
+      drag.schedule(event);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (!isHover || !isInteractive || drag.draggingRef.current) {
+      return;
+    }
+    if (!hoverResetOnLeave) {
+      drag.flush();
+      return;
+    }
+    drag.discard();
+    if (position !== restPosition) {
+      resetHover();
+    }
+  };
+
+  // A finger is not a hover, and the mouse events it triggers do not tell it from a mouse
+  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+    isHoveredRef.current = event.pointerType !== 'touch';
+  };
+
+  const handlePointerLeave = () => {
+    isHoveredRef.current = false;
+  };
+
+  const handleFocus = (event: React.FocusEvent<HTMLDivElement>) => {
+    // A slider focused with the mouse keeps the focus after the drag: that is not a pause
+    isFocusedRef.current = isFocusVisible(event.target);
+  };
+
+  const handleBlur = () => {
+    isFocusedRef.current = false;
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.defaultPrevented ||
+      !isInteractive ||
+      event.target !== sliderRef.current ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return;
+    }
+
+    let next: number;
+    const direction = getArrowDirection(event.key, normalizedAngle);
+    if (direction !== 0) {
+      const step = event.shiftKey ? (keyboardShiftStep ?? 10) : (keyboardStep ?? 1);
+      next = clampNumber(position + direction * step, minBound, maxBound);
+    } else if (event.key === 'Home') {
+      next = minBound;
+    } else if (event.key === 'End') {
+      next = maxBound;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    holdAutoPlay();
+    animateNext(null, next);
+    setPosition(next);
+  };
+
+  const renderLabel = (side: 'left' | 'right') => {
+    const label = side === 'left' ? leftLabel : rightLabel;
+    if (!label) {
+      return null;
+    }
+
+    const corner = labelPlacement === 'section' ? layout.labels[side] : undefined;
+    return (
+      <Text
+        {...getStyles(side === 'left' ? 'leftLabel' : 'rightLabel')}
+        component="span"
+        data-x={corner?.x}
+        data-y={corner?.y}
+      >
+        {label}
+      </Text>
     );
-    document.removeEventListener('touchend', handleTouchEnd);
-  }, [handleTouchMove]);
+  };
 
-  const handleMouseDown = useCallback(() => {
-    if (variant === 'fixed' || disabled) {
-      return;
+  const renderSection = (side: 'left' | 'right') => {
+    const sectionProps = getStyles(side === 'left' ? 'leftSection' : 'rightSection', {
+      style: { clipPath: layout.clipPaths[side] },
+    }) as ReturnType<typeof getStyles> & { inert?: boolean };
+    const isHidden = side === 'left' ? drawnPosition <= 0 : drawnPosition >= 100;
+
+    return (
+      <Box {...sectionProps} inert={isHidden || sectionProps.inert || undefined}>
+        {side === 'left' ? leftSection : rightSection}
+        {labelPlacement === 'section' && renderLabel(side)}
+      </Box>
+    );
+  };
+
+  // Kept between renders: a new position never changes it
+  const handleContent = useMemo(() => {
+    if (isCustomHandle) {
+      return handle;
     }
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  }, [variant, disabled, handleMouseMove, handleMouseUp]);
 
-  const handleTouchStart = useCallback(() => {
-    if (variant === 'fixed' || disabled) {
-      return;
-    }
-    document.addEventListener('touchmove', handleTouchMove, { passive: false });
-    document.addEventListener('touchend', handleTouchEnd);
-  }, [variant, disabled, handleTouchMove, handleTouchEnd]);
+    const isContrast = sliderVariant === 'contrast';
+    // Undoes the quarter turn between the line and its travel
+    const icon = (
+      <Box style={{ display: 'flex', transform: 'rotate(-90deg)' }}>
+        {sliderIcon ??
+          (isContrast ? (
+            <CompareChevrons data-compare-default-icon />
+          ) : (
+            <IconArrowsLeftRight size={16} data-compare-default-icon />
+          ))}
+      </Box>
+    );
 
-  // Cleanup document listeners on unmount only
-  useEffect(() => {
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('touchmove', handleTouchMove as EventListener);
-      document.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [handleMouseMove, handleMouseUp, handleTouchMove, handleTouchEnd]);
+    return isContrast ? (
+      icon
+    ) : (
+      <ActionIcon
+        component="span"
+        variant="filled"
+        color="dark.9"
+        radius="xl"
+        size="lg"
+        style={{ '--ai-size': 'var(--compare-slider-button-size)' }}
+      >
+        {icon}
+      </ActionIcon>
+    );
+  }, [handle, isCustomHandle, sliderVariant, sliderIcon]);
 
-  const handleContainerMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (variant !== 'hover' || disabled) {
-        return;
-      }
-      updatePosition(e.clientX, e.clientY);
-    },
-    [variant, disabled, updatePosition]
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (variant === 'fixed' || disabled) {
-        return;
-      }
-
-      const step = e.shiftKey ? (keyboardShiftStep ?? 10) : (keyboardStep ?? 1);
-      let newPosition: number | null = null;
-
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        newPosition = Math.max(minDragBound ?? 0, position - step);
-      } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        newPosition = Math.min(maxDragBound ?? 100, position + step);
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        newPosition = minDragBound ?? 0;
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        newPosition = maxDragBound ?? 100;
-      }
-
-      if (newPosition !== null) {
-        setPosition(newPosition);
-      }
-    },
-    [
-      variant,
-      disabled,
-      position,
-      minDragBound,
-      maxDragBound,
-      keyboardStep,
-      keyboardShiftStep,
-      setPosition,
-    ]
-  );
+  const roundedPosition = roundPosition(position, keyboardStep);
 
   return (
     <Box
-      ref={mergedRef}
+      ref={rootRef}
       data-angle={normalizedAngle}
       data-variant={variant}
+      data-slider-variant={sliderVariant}
+      data-label-placement={labelPlacement}
       data-disabled={disabled || undefined}
-      data-autoplay={autoPlay || undefined}
-      onMouseMove={handleContainerMouseMove}
-      onMouseEnter={() => {
-        isHoveredRef.current = true;
-      }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false;
-      }}
-      {...getStyles('root')}
+      data-autoplay={isAutoPlaying || undefined}
+      data-dragging={drag.dragging || undefined}
+      data-handle-only={isHandleOnly || undefined}
+      data-no-handle={!hasHandle || undefined}
+      data-press-axis={isPressable ? travelAxis : undefined}
+      {...rootProps}
       {...others}
+      onPointerEnter={chain(rootProps.onPointerEnter, onPointerEnter, handlePointerEnter)}
+      onPointerLeave={chain(rootProps.onPointerLeave, onPointerLeave, handlePointerLeave)}
+      onMouseMove={chain(rootProps.onMouseMove, onMouseMove, handleMouseMove)}
+      onMouseLeave={chain(rootProps.onMouseLeave, onMouseLeave, handleMouseLeave)}
+      onMouseDown={chain(rootProps.onMouseDown, onMouseDown, handleMouseDown)}
+      onTouchStart={chain(rootProps.onTouchStart, onTouchStart, handleTouchStart)}
+      onKeyDown={chain(rootProps.onKeyDown, onKeyDown, handleKeyDown)}
+      onFocus={chain(rootProps.onFocus, onFocus, handleFocus)}
+      onBlur={chain(rootProps.onBlur, onBlur, handleBlur)}
     >
-      <Box
-        {...getStyles('leftSection', {
-          style: {
-            clipPath: geometry.leftClipPath,
-          },
-        })}
-      >
-        {leftSection}
-      </Box>
+      {renderSection('left')}
+      {renderSection('right')}
 
-      <Box
-        {...getStyles('rightSection', {
-          style: {
-            clipPath: geometry.rightClipPath,
-          },
-        })}
-      >
-        {rightSection}
-      </Box>
+      {labelPlacement !== 'section' && renderLabel('left')}
+      {labelPlacement !== 'section' && renderLabel('right')}
 
-      {leftLabel && (
-        <Text {...getStyles('leftLabel')} component="span">
-          {leftLabel}
-        </Text>
-      )}
-
-      {rightLabel && (
-        <Text {...getStyles('rightLabel')} component="span">
-          {rightLabel}
-        </Text>
-      )}
+      {withBoundMarks &&
+        drag.dragging &&
+        [minBound, maxBound]
+          .filter((bound) => bound > 0 && bound < 100)
+          .map((bound, index) => (
+            <Box
+              key={index}
+              {...getStyles('boundMark', { style: layout.getBoundMarkStyle(bound) })}
+              aria-hidden
+            />
+          ))}
 
       <Box
         {...getStyles('slider', {
-          style: geometry.sliderStyle,
+          style: {
+            ...layout.sliderStyle,
+            '--compare-slider-cursor': getTravelCursor(normalizedAngle),
+          } as React.CSSProperties,
         })}
+        ref={sliderRef}
         role="slider"
-        tabIndex={variant !== 'fixed' && !disabled ? 0 : undefined}
-        aria-valuenow={Math.round(position)}
-        aria-valuemin={minDragBound ?? 0}
-        aria-valuemax={maxDragBound ?? 100}
-        aria-label="Compare slider"
+        tabIndex={isInteractive ? (tabIndex ?? 0) : undefined}
+        aria-valuenow={roundedPosition}
+        aria-valuemin={minBound}
+        aria-valuemax={maxBound}
+        aria-valuetext={ariaValuetext ?? `${roundedPosition}%`}
+        aria-orientation={travelAxis === 'x' ? 'horizontal' : 'vertical'}
+        aria-label={ariaLabel ?? (ariaLabelledby ? undefined : 'Compare slider')}
+        aria-labelledby={ariaLabelledby}
+        aria-describedby={ariaDescribedby}
         aria-disabled={disabled || undefined}
-        onMouseDown={handleOnly ? undefined : handleMouseDown}
-        onTouchStart={handleOnly ? undefined : handleTouchStart}
-        onKeyDown={handleKeyDown}
+        data-focus-ring={theme.focusRing}
       >
         <Box {...getStyles('sliderLine')} />
-        {variant === 'drag' && (
+        {hasHandle && (
           <Box
-            {...getStyles('sliderButton')}
-            onMouseDown={handleOnly ? handleMouseDown : undefined}
-            onTouchStart={handleOnly ? handleTouchStart : undefined}
+            {...getStyles('sliderButton', {
+              style: {
+                '--compare-slider-button-shift-x': `${layout.handleShift.x.toFixed(2)}px`,
+                '--compare-slider-button-shift-y': `${layout.handleShift.y.toFixed(2)}px`,
+                '--compare-slider-button-rotation': isCustomHandle
+                  ? `${-layout.lineAngle}deg`
+                  : undefined,
+              } as React.CSSProperties,
+            })}
+            ref={mergedButtonRef}
+            data-custom={isCustomHandle || undefined}
+            aria-hidden
           >
-            <ActionIcon variant="filled" color="dark.9" radius="xl" size="lg">
-              {resolvedSliderIcon}
-            </ActionIcon>
+            {handleContent}
           </Box>
         )}
       </Box>
@@ -620,3 +794,13 @@ export const Compare = factory<CompareFactory>((_props) => {
 
 Compare.classes = classes;
 Compare.displayName = 'Compare';
+
+export namespace Compare {
+  export type Props = CompareProps;
+  export type StylesNames = CompareStylesNames;
+  export type CssVariables = CompareCssVariables;
+  export type Factory = CompareFactory;
+  export type Variant = CompareVariant;
+  export type SliderVariant = CompareSliderVariant;
+  export type LabelPlacement = CompareLabelPlacement;
+}
