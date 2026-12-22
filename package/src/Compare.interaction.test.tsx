@@ -294,6 +294,17 @@ describe('Compare interactions', () => {
       expect(root).not.toHaveAttribute('data-dragging');
     });
 
+    it('forgets a finger that waits when the component is disabled', () => {
+      const onPositionChange = jest.fn();
+      const props = { ...content, changePositionOnPress: true, onPositionChange };
+      const { getByTestId, update } = setup(props);
+      const point = { touches: [touch(120)], changedTouches: [touch(120)] };
+      fireEvent.touchStart(getByTestId('plain'), point);
+      update({ disabled: true });
+      fireEvent.touchEnd(document, { touches: [], changedTouches: [touch(120)] });
+      expect(onPositionChange).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['a scroll', () => fireEvent.touchMove(document, { touches: [touch(124, 60)] })],
       ['a scroll the browser takes', () => fireEvent.touchCancel(document, { touches: [] })],
