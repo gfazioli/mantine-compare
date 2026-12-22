@@ -1,54 +1,66 @@
 import { Compare } from '@gfazioli/mantine-compare';
-import { Image } from '@mantine/core';
+import { Image, SimpleGrid } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { MOUNTAIN } from './photos';
 
 const code = `import { Compare } from '@gfazioli/mantine-compare';
-import { Image } from '@mantine/core';
+import { Image, SimpleGrid } from '@mantine/core';
 
 function Demo() {
   return (
-    <Compare
-      leftLabel="Before"
-      rightLabel="After"
-      leftSection={
-        <Image
-          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop"
-          alt="Before"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+    <SimpleGrid cols={{ base: 1, sm: 3 }}>
+      {[0, 90, 30].map((angle) => (
+        <Compare
+          key={angle}
+          angle={angle}
+          leftLabel="Original"
+          rightLabel="Graded"
+          aria-label={\`Original and graded photo, \${angle} degrees\`}
+          leftSection={
+            <Image
+              src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+              alt="Mountains above the clouds, original colors"
+              h="100%"
+            />
+          }
+          rightSection={
+            <Image
+              src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+              alt="Mountains above the clouds, black and white"
+              h="100%"
+              style={{ filter: 'grayscale(1) contrast(1.08)' }}
+            />
+          }
         />
-      }
-      rightSection={
-        <Image
-          src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop"
-          alt="After"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-    />
+      ))}
+    </SimpleGrid>
   );
-}
-`;
+}`;
 
 function Demo() {
   return (
-    <Compare
-      leftLabel="Before"
-      rightLabel="After"
-      leftSection={
-        <Image
-          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop"
-          alt="Before"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+    <SimpleGrid cols={{ base: 1, sm: 3 }}>
+      {[0, 90, 30].map((angle) => (
+        <Compare
+          key={angle}
+          angle={angle}
+          leftLabel="Original"
+          rightLabel="Graded"
+          aria-label={`Original and graded photo, ${angle} degrees`}
+          leftSection={
+            <Image src={MOUNTAIN} alt="Mountains above the clouds, original colors" h="100%" />
+          }
+          rightSection={
+            <Image
+              src={MOUNTAIN}
+              alt="Mountains above the clouds, black and white"
+              h="100%"
+              style={{ filter: 'grayscale(1) contrast(1.08)' }}
+            />
+          }
         />
-      }
-      rightSection={
-        <Image
-          src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop"
-          alt="After"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-    />
+      ))}
+    </SimpleGrid>
   );
 }
 
@@ -56,7 +68,5 @@ export const labels: MantineDemo = {
   type: 'code',
   component: Demo,
   code,
-  centered: true,
-  maxWidth: 540,
   defaultExpanded: false,
 };

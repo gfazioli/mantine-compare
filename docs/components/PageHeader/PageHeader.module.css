@@ -30,3 +30,16 @@
 .links {
   margin-top: var(--mantine-spacing-lg);
 }
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-xl);
+}
+
+.hero {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: none;
+  }
+}

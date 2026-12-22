@@ -1,3 +1,4 @@
+import { CompareHero } from '../components/CompareHero';
 import { DocsTabs } from '../components/DocsTabs';
 import { PageHeader } from '../components/PageHeader';
 import { Shell } from '../components/Shell';
@@ -9,7 +10,7 @@ import { STYLES_API_DATA } from '../styles-api';
 export default function HomePage() {
   return (
     <Shell>
-      <PageHeader data={PACKAGE_DATA} />
+      <PageHeader data={PACKAGE_DATA} hero={<CompareHero />} />
       <DocsTabs
         docgen={docgen}
         componentsProps={['Compare']}

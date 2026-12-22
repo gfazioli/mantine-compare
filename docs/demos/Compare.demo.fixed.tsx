@@ -1,46 +1,34 @@
 import { Compare } from '@gfazioli/mantine-compare';
-import { Box, Text } from '@mantine/core';
+import { Image } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { MOUNTAIN } from './photos';
 
 const code = `import { Compare } from '@gfazioli/mantine-compare';
-import { Box, Text } from '@mantine/core';
+import { Image } from '@mantine/core';
 
 function Demo() {
   return (
     <Compare
       variant="fixed"
-      defaultPosition={35}
+      angle={20}
+      defaultPosition={60}
+      leftLabel="Original"
+      rightLabel="Graded"
+      aria-label="Original and graded photo"
       leftSection={
-        <Box
-          style={{
-            background: 'linear-gradient(45deg, #667eea 0%, #764ba2 100%)',
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text size="xl" c="white" fw={700}>
-            Before
-          </Text>
-        </Box>
+        <Image
+          src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+          alt="Mountains above the clouds, original colors"
+          h="100%"
+        />
       }
       rightSection={
-        <Box
-          style={{
-            background: 'linear-gradient(45deg, #f093fb 0%, #f5576c 100%)',
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text size="xl" c="white" fw={700}>
-            After
-          </Text>
-        </Box>
+        <Image
+          src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+          alt="Mountains above the clouds, black and white"
+          h="100%"
+          style={{ filter: 'grayscale(1) contrast(1.08)' }}
+        />
       }
     />
   );
@@ -50,38 +38,21 @@ function Demo() {
   return (
     <Compare
       variant="fixed"
-      defaultPosition={35}
+      angle={20}
+      defaultPosition={60}
+      leftLabel="Original"
+      rightLabel="Graded"
+      aria-label="Original and graded photo"
       leftSection={
-        <Box
-          style={{
-            background: 'linear-gradient(45deg, #667eea 0%, #764ba2 100%)',
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text size="xl" c="white" fw={700}>
-            Before
-          </Text>
-        </Box>
+        <Image src={MOUNTAIN} alt="Mountains above the clouds, original colors" h="100%" />
       }
       rightSection={
-        <Box
-          style={{
-            background: 'linear-gradient(45deg, #f093fb 0%, #f5576c 100%)',
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text size="xl" c="white" fw={700}>
-            After
-          </Text>
-        </Box>
+        <Image
+          src={MOUNTAIN}
+          alt="Mountains above the clouds, black and white"
+          h="100%"
+          style={{ filter: 'grayscale(1) contrast(1.08)' }}
+        />
       }
     />
   );
@@ -89,7 +60,9 @@ function Demo() {
 
 export const fixed: MantineDemo = {
   type: 'code',
-  code,
   component: Demo,
+  code,
+  centered: true,
+  maxWidth: 540,
   defaultExpanded: false,
 };

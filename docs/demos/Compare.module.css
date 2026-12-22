@@ -16,3 +16,9 @@
   height: 16px;
   filter: blur(8px);
 }
+
+/* Both labels on the right, away from the start of the lines */
+.leftLabel {
+  left: auto;
+  right: var(--compare-label-offset);
+}

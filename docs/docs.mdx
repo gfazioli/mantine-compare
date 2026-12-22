@@ -1,4 +1,4 @@
-import { Table, Text } from '@mantine/core';
+import { Code, Table, Text } from '@mantine/core';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { InstallScript } from './components/InstallScript/InstallScript';
 import * as demos from './demos';
@@ -19,9 +19,13 @@ You can import styles within a layer `@layer mantine-compare` by importing `@gfa
 import '@gfazioli/mantine-compare/styles.layer.css';
 ```
 
+Upgrading from 1.x? See [what changed in 2.0](#migrating-from-1x).
+
 ## Comparison with Mantine core CompareSlider
 
-Since version 9.9, Mantine core ships a first-party [CompareSlider](https://mantine.dev/core/compare-slider/) component. The basics overlap — two layers of any content in one box, a divider you drag or move with the keyboard, a controlled or uncontrolled position from 0 to 100 — but the two make different trade-offs.
+Since version 9.9, Mantine core has its own [CompareSlider](https://mantine.dev/core/compare-slider/). Both split one box between two layers of any content, with a divider you drag or move with the keyboard.
+
+**When to use which.** Use the core `CompareSlider` for a plain left/right or top/bottom comparison with nothing extra to install. Use `Compare` when the cut should be diagonal, when each side needs a label, when the divider should sweep on its own, when part of the range must stay out of reach, when only the handle should start a drag, or when your app runs a Mantine 9 release older than 9.9. The [matching props](#coming-from-compareslider) are listed below.
 
 export const Yes = () => <IconCheck size={20} stroke={2.5} color="var(--mantine-color-teal-6)" aria-label="Supported" />;
 
@@ -34,6 +38,7 @@ export const Cap = ({ title, note }) => (
   </>
 );
 
+<Table.ScrollContainer minWidth={480}>
 <Table striped withTableBorder withColumnBorders verticalSpacing="sm" my="md">
   <Table.Thead>
     <Table.Tr>
@@ -49,22 +54,42 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Section labels" note="leftLabel and rightLabel overlay a caption in the top-left and top-right corners, styled through the leftLabel and rightLabel selectors — core has no labels of its own" /></Table.Td>
+      <Table.Td><Cap title="Section labels" note="leftLabel and rightLabel put a caption on each section: placed by the angle and wiped by the divider, or pinned to the top corners with labelPlacement — core has no labels of its own" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Auto-play" note="autoPlay sweeps the divider back and forth on its own, with autoPlaySpeed (1–100) and five autoPlayEasing curves, and pauses while the pointer is over the component" /></Table.Td>
+      <Table.Td><Cap title="Auto-play" note="autoPlay sweeps the divider back and forth, with a speed, five easing curves and a rest at each end; it pauses on hover, keyboard focus and drag, and stops off-screen" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Drag bounds" note="minDragBound and maxDragBound keep the divider inside a range for drag, hover, keyboard and auto-play, and set aria-valuemin and aria-valuemax — core always spans 0 to 100" /></Table.Td>
+      <Table.Td><Cap title="Drag bounds" note="minDragBound and maxDragBound keep the divider inside a range for drag, hover, keyboard and auto-play, set aria-valuemin and aria-valuemax, and can be marked during a drag — core always spans 0 to 100" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
       <Table.Td><Cap title="Drag from the handle only" note="handleOnly ignores presses on the 48px band along the divider, so only the round handle starts a drag — core starts a drag from any point of the component" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Return on leave" note="hoverResetOnLeave brings the divider back to defaultPosition when the pointer leaves the hover variant — in core it stays where the pointer left it" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Page scroll over the picture" note="On a touch screen only the divider takes the swipe, so the page scrolls from the rest of the picture — core's root takes every touch" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Handle inside the box at both ends" note="The handle stops at the edge and stays whole at 0 and 100 — in core half of it is cut off" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Hidden section out of the Tab order" note="A section the divider hides completely is inert: no focus and no screen reader stops on content nobody can see — core 9 keeps it reachable" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -79,7 +104,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Divider color and width props" note="sliderColor takes a theme color key (blue, blue.3) or any CSS color, sliderWidth a width in px — core exposes --compare-divider-color, --compare-divider-width and --compare-handle-size as CSS variables only, set through vars or styles; the size of Compare's handle is fixed" /></Table.Td>
+      <Table.Td><Cap title="Divider color and width props" note="sliderColor takes a theme color key (blue, blue.3) or any CSS color and picks a readable icon color, sliderWidth a width in px — core exposes CSS variables only, set through vars or styles" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -104,7 +129,27 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Follow the pointer on hover" note="variant=&quot;hover&quot; here, which hides the handle; changePositionOnHover in core, which keeps the handle" /></Table.Td>
+      <Table.Td><Cap title="Follow the pointer on hover" note="variant=&quot;hover&quot; here, changePositionOnHover in core. Core keeps the handle; here it is hidden unless you set withHandle" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Animated position changes" note="transition in both, true for 150 ms or a duration in ms, off by default. Here changes under 5 points stay instant, so holding an arrow key does not lag" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Press anywhere to move the divider" note="changePositionOnPress here, opt-in, and never on a link, a button or another interactive element of the content; always on in core" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Replace the whole handle" note="handle in both, any node. sliderIcon swaps only the icon here" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Hide the handle and keep dragging" note="withHandle={false} in both: the divider stays draggable and focusable" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -114,7 +159,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Disabled state" note="disabled in both, with data-disabled and aria-disabled. Compare dims the whole component, core dims only the handle" /></Table.Td>
+      <Table.Td><Cap title="Disabled state" note="disabled in both, with data-disabled and aria-disabled. Both dim the control and leave the content readable" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -124,7 +169,32 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Custom handle icon" note="sliderIcon replaces the icon inside the round handle here; handle replaces the handle content in core" /></Table.Td>
+      <Table.Td><Cap title="Arrow keys follow the orientation" note="ArrowDown moves a top/bottom divider down in both; here the keys follow any angle" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Custom accessible name, value text and orientation" note="aria-label, aria-labelledby and aria-describedby reach the role=&quot;slider&quot; element in both, with aria-valuetext and aria-orientation. Here the name defaults to &quot;Compare slider&quot; and aria-valuetext can be replaced" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Theme focus ring" note="Both follow theme.focusRing and the primary color. The ring goes on the handle, here also around the whole box when there is no handle" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Split in the server-rendered HTML" note="The first paint already shows the split in both. For a diagonal cut Compare computes it from aspectRatio" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Native element props" note="id, title, onClick and the other div props are typed in both, and your mouse handlers run alongside the component's own" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="attributes prop" note="Both pass attributes to the Styles API, to add data- and aria- attributes to any inner element" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -134,179 +204,301 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Styles API" note="classNames, styles, vars and unstyled in both. Selectors here: root, leftSection, rightSection, slider, sliderLine, sliderButton, leftLabel, rightLabel; in core: root, before, after, divider, handle" /></Table.Td>
+      <Table.Td><Cap title="Styles API" note="classNames, styles, vars, attributes and unstyled in both. Selectors here: root, leftSection, rightSection, slider, sliderLine, sliderButton, leftLabel, rightLabel, boundMark; in core: root, before, after, divider, handle" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Animated position changes" note="transition (true for 150 ms, or a duration in ms) animates changes made with the keyboard or through a controlled value, off by default; never while dragging, and not at all when changePositionOnHover is set — Compare moves the divider at once" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Press anywhere to move the divider" note="In core a press anywhere in the box moves the divider there, starts a drag and focuses the handle — Compare starts a drag only from a 48px band along the divider, or from its handle" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Replace the whole handle" note="handle takes any node and drops the default round button — Compare's sliderIcon swaps only the icon inside its dark round button" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Hide the handle and keep dragging" note="withHandle={false} hides the handle while the divider stays draggable and focusable — Compare shows the handle in the drag variant and hides it only in the hover and fixed variants" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Custom accessible name, value text and orientation" note="Core forwards aria-label, aria-labelledby and aria-describedby to its role=&quot;slider&quot; handle (it has no name unless you pass one) and sets aria-valuetext and aria-orientation — Compare always names its slider &quot;Compare slider&quot; and the name cannot be changed: an aria-label you pass lands on the root; it also nests an unnamed button inside the slider" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Arrow keys follow the orientation" note="In core's vertical mode ArrowDown moves the divider down — in Compare ArrowDown always lowers the position, so at angle={90} it moves the divider up" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Theme focus ring" note="Core's handle uses theme.focusRing and the primary color for its focus outline — Compare's slider outline is always blue" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Split in the server-rendered HTML" note="Core writes the position as a CSS variable, so the first paint already shows the split — Compare measures the box first, and until then the right section covers the left one" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="Native element props" note="CompareSlider's props are typed with the div attributes and handlers (id, title, onClick…), and an onMouseMove you pass runs alongside its own — Compare forwards unknown props to its root at runtime, but its types cover Box props only (TypeScript rejects id, title, onClick), and an onMouseMove, onMouseEnter or onMouseLeave you pass replaces the one that drives the hover variant and the auto-play pause" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
-      <Table.Td ta="center"><Yes /></Table.Td>
-    </Table.Tr>
-    <Table.Tr>
-      <Table.Td><Cap title="attributes prop" note="Core passes attributes to the Styles API, so it adds data- and aria- attributes to any inner element (root, before, after, divider, handle), except the ARIA attributes the handle manages itself — Compare does not apply it" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
   </Table.Tbody>
 </Table>
-
-**When to use which.** Reach for the core `CompareSlider` for a plain left/right or top/bottom comparison with nothing extra to install; it also lets you name the slider for screen readers, can animate keyboard moves (`transition`) and shows the split in server-rendered HTML. Reach for `Compare` when the cut should be diagonal, when each side needs a caption, when the divider should sweep on its own as a teaser, when part of the range must stay out of reach, when only the handle should start a drag, or when your app runs a Mantine 9 release older than 9.9.
+</Table.ScrollContainer>
 
 ## Usage
 
-The `Compare` is interactive component that allows you to compare two content sections by dragging a slider. It is particularly useful for visualizing differences between two versions of data.
+`Compare` puts two pieces of content in the same box and lets the visitor move the divider between them. `leftSection` and `rightSection` take any content: images, code, video, your own components.
 
-<Demo data={demos.configurator} />
-
-## With Image Content
-
-You can use the `Compare` component to compare two images by passing `Image` components as the `leftSection` and `rightSection` props.
-
-<Demo data={demos.withImage} />
-
-## With Code Content
-
-You can use the `Compare` component to compare two code snippets by passing code blocks as the `leftSection` and `rightSection` props.
-
-<Demo data={demos.codeSyntax} />
-
-## Labels
-
-Use `leftLabel` and `rightLabel` props to display overlay text labels on each section. Labels are styled with a semi-transparent dark background and positioned at the top corners.
-
-<Demo data={demos.labels} />
+<Demo data={demos.usage} />
 
 ## Angle
 
-Use `angle` to control the divider orientation.
-
-- `angle={0}` behaves like the previous vertical direction (left/right compare)
-- `angle={90}` behaves like the previous horizontal direction (top/bottom compare)
-- Any value between `0` and `360` creates an oblique (diagonal) divider
-
-<Demo data={demos.horizontal} />
-
-## Diagonal angle
-
-Set `angle` to any value between `0` and `360` to get an oblique divider.
+Set `angle` to any value between `0` and `360`. `0` splits left and right, `90` splits top and bottom, anything else cuts the box along a diagonal.
 
 <Demo data={demos.angle} />
 
-## Drag boundaries
+<Demo data={demos.horizontal} />
 
-Use `minDragBound` and `maxDragBound` props to limit the slider movement range. Both props accept percentage values (0-100):
+## Playground
 
-- `minDragBound` - controls how far left/top the slider can be dragged (default: 0)
-- `maxDragBound` - controls how far right/bottom the slider can be dragged (default: 100)
+<Demo data={demos.configurator} />
 
-These boundaries work with any angle setting, making it useful for preventing the slider from completely hiding either section.
+## Labels
 
-<Demo data={demos.dragBounds} />
+`leftLabel` and `rightLabel` name the two sections. Each label sits on its own section at every angle, and the divider wipes it together with the content. Set `labelPlacement="corners"` to pin both labels to the top corners, above the divider.
 
-## Variants
+The `--compare-label-bg`, `--compare-label-color` and `--compare-label-offset` variables change the background, the text color and the distance from the edges.
 
-The `Compare` component supports three interaction variants:
+<Demo data={demos.labels} />
 
-### Drag variant (default)
+## Divider and handle
 
-The default `variant="drag"` allows users to click and drag the slider button to compare content.
+The default `sliderVariant="contrast"` draws a light divider with a dark edge, which reads on light and dark content alike. `sliderVariant="solid"` is a plain dark line with a dark handle, for flat, light content.
 
-### Hover variant
+<Demo data={demos.sliderVariant} />
 
-Set `variant="hover"` to reveal content by moving the mouse over the component. The slider button is hidden in this variant.
+### Color and width
 
-<Demo data={demos.hover} />
-
-### Fixed variant
-
-Set `variant="fixed"` to display a static comparison at a specific position. The slider button is hidden and users cannot interact with the slider. Use `defaultPosition` to control the split position.
-
-<Demo data={demos.fixed} />
-
-## Disabled
-
-Set `disabled` to prevent all interactions (drag, hover, keyboard). The component appears with reduced opacity.
-
-<Demo data={demos.disabled} />
-
-## Slider styling
-
-Customize the slider divider appearance with `sliderColor` and `sliderWidth` props. Both are exposed as CSS variables for fine-grained control.
+`sliderColor` takes a theme color or any CSS color, and `sliderWidth` a width in px. In the contrast variant the color also fills the handle, and the icon turns black or white to stay readable.
 
 <Demo data={demos.sliderStyling} />
 
+### Custom handle
+
+`handle` replaces the whole handle with any node, which stays upright at every angle. Keep it presentational, without buttons or links: the divider itself is what takes the focus. To change only the icon, use `sliderIcon`.
+
+<Demo data={demos.handle} />
+
+### Without handle
+
+Set `withHandle={false}` to keep the divider alone. It still drags and takes the keyboard. With `variant="hover"`, which has no handle, `withHandle` shows one.
+
+<Demo data={demos.withHandle} />
+
+## Custom divider with the Styles API
+
+The `sliderLine` selector is the divider itself, so a class is enough for a blurred, a dashed or a thick one.
+
+<Demo data={demos.dividers} />
+
+## Code
+
+With `variant="hover"` the reader scans the change without pressing. `angle={90}` moves the divider from line to line, so it never cuts a word, and the two snippets have the same number of lines.
+
+<Demo data={demos.codeSyntax} />
+
+## Hover variant
+
+Set `variant="hover"` to move the divider with the pointer.
+
+<Demo data={demos.hover} />
+
+Add `hoverResetOnLeave` to bring the divider back to `defaultPosition` when the pointer leaves, for example in a grid of cards.
+
+<Demo data={demos.hoverReset} />
+
+## Fixed variant
+
+Set `variant="fixed"` for a static split at `defaultPosition`, with no handle and no interaction.
+
+<Demo data={demos.fixed} />
+
+## Press anywhere
+
+Set `changePositionOnPress` to move the divider to the point the visitor presses, and drag from there. Links, buttons, fields and media controls in the content keep working. Add `data-no-compare-drag` to any other element that should not move the divider.
+
+<Demo data={demos.press} />
+
 ## Handle only
 
-Set `handleOnly` to restrict dragging to the handle button only. When enabled, clicking and dragging on the slider line does not move the position — only the circular handle button responds to drag.
+Set `handleOnly` to start a drag from the handle alone, and not from the whole divider. Its touch target is at least 44px wide.
 
 <Demo data={demos.handleOnly} />
 
+## Drag boundaries
+
+`minDragBound` and `maxDragBound` keep the divider inside a range, whether it moves by drag, hover, keyboard or auto-play. `withBoundMarks` shows the two ends during a drag.
+
+<Demo data={demos.dragBounds} />
+
+## Transition
+
+Set `transition` to animate the changes made with the keyboard or with `position`: `true` for 150ms, or a duration in ms. `onPositionChange` gets the new value at once. Drags, the hover variant, auto-play and changes under 5% stay instant.
+
+<Demo data={demos.transition} />
+
 ## Auto-play
 
-Set `autoPlay` to continuously animate the slider back and forth. The animation pauses when the user hovers over the component. Control the speed with `autoPlaySpeed` (1-100 scale, higher = faster, default 50). Choose an easing curve with `autoPlayEasing`: `linear` (default), `ease-in`, `ease-out`, `ease-in-out`, or `spring`.
+Set `autoPlay` to sweep the divider back and forth. `autoPlaySpeed` goes from 1 to 100, `autoPlayEasing` is `linear`, `ease-in`, `ease-out`, `ease-in-out` or `spring`, and `autoPlayDwell` rests at each end for the given ms.
 
 <Demo data={demos.autoPlay} />
 
+Auto-play pauses while the pointer is over the component, while the keyboard focus is inside it and during a drag, and starts again 2 seconds after the last drag or key press. It stops while the component is off-screen. When `respectReducedMotion` is set in the [theme](https://mantine.dev/theming/theme-object/) and the visitor prefers reduced motion, auto-play does not run and `transition` is instant.
+
 ## Controlled position
 
-Use the `position` prop with `onPositionChange` for full control over the slider position. This allows you to sync the slider with external controls like buttons or a Mantine `Slider`.
+Use `position` and `onPositionChange` to link the divider to other controls.
 
 <Demo data={demos.controlled} />
 
-## Keyboard navigation
+## Keyboard
 
-The `Compare` slider supports keyboard navigation. Click on the slider to focus it, then use:
+Tab to the slider, then use the arrow keys: 1% per arrow, 10% with Shift.
 
-- **Arrow Left/Down**: Move slider by `keyboardStep` (default 1%)
-- **Arrow Right/Up**: Move slider by `keyboardStep` (default 1%)
-- **Shift + Arrow**: Move slider by `keyboardShiftStep` (default 10%)
-- **Home**: Move to minimum position
-- **End**: Move to maximum position
+<Table.ScrollContainer minWidth={480}>
+<Table withTableBorder withColumnBorders verticalSpacing="xs" my="md">
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>Key</Table.Th>
+      <Table.Th>Effect</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td>Tab</Table.Td>
+      <Table.Td>Focuses the slider</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Arrow keys</Table.Td>
+      <Table.Td>Move the divider by 1% (<Code>{'keyboardStep'}</Code>), in the direction of the arrow</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Shift + Arrow keys</Table.Td>
+      <Table.Td>Move the divider by 10% (<Code>{'keyboardShiftStep'}</Code>)</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Home</Table.Td>
+      <Table.Td>Goes to <Code>{'minDragBound'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>End</Table.Td>
+      <Table.Td>Goes to <Code>{'maxDragBound'}</Code></Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+</Table.ScrollContainer>
 
-Keyboard navigation respects `minDragBound` and `maxDragBound` constraints and is disabled for `fixed` and `disabled` states.
+The arrows follow the divider at every angle: with `angle={90}` ArrowDown moves it down. An arrow perpendicular to the movement still works: Right and Up go forward, Left and Down go back.
 
 <Demo data={demos.keyboard} />
+
+## Touch
+
+On a touch screen the divider takes the drag, and a swipe on the rest of the picture scrolls the page. With `handleOnly` only the handle takes the drag. With `changePositionOnPress` the page scrolls in one direction: vertically over a left/right split, horizontally over a top/bottom one. A swipe that scrolls leaves the divider where it is; a tap moves it.
+
+## Accessibility
+
+- The divider is a `role="slider"` element, named "Compare slider". Give each `Compare` its own name with `aria-label` or `aria-labelledby`.
+- Screen readers announce the position as a percentage. Pass `aria-valuetext` to replace it.
+- The focus ring follows `theme.focusRing` and the primary color. It surrounds the handle, or the whole box when there is no handle. `theme.focusClassName` is not applied, because the ring is drawn on a child of the focused element.
+- A section the divider hides completely is `inert`: its links and buttons leave the Tab order until it shows again. `disabled` does not make the visible content inert, so screen readers still read it.
+
+## Disabled
+
+Set `disabled` to turn off drag, hover and keyboard. The divider and the handle fade, and the content stays readable. The `--compare-disabled-opacity` and `--compare-disabled-slider-opacity` variables change the opacity of the whole component and of the divider.
+
+<Demo data={demos.disabled} />
+
+## TypeScript
+
+The types are exported on their own and in the `Compare` namespace: `Compare.Props`, `Compare.StylesNames`, `Compare.CssVariables`, `Compare.Factory`, `Compare.Variant`, `Compare.SliderVariant` and `Compare.LabelPlacement`.
+
+## Migrating from 1.x
+
+Version 2.0 changes some defaults. The props of 1.x keep their names, and Mantine 9 is still the only requirement.
+
+<Table.ScrollContainer minWidth={480}>
+<Table withTableBorder withColumnBorders verticalSpacing="xs" my="md">
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>Changed in 2.0</Table.Th>
+      <Table.Th>To keep the 1.x behavior</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td>The divider and its handle are white with a dark edge, and the default icon is two chevrons</Table.Td>
+      <Table.Td><Code>{'sliderVariant="solid"'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Each label sits on its own section at every angle, and the divider wipes it</Table.Td>
+      <Table.Td><Code>{'labelPlacement="corners"'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'disabled'}</Code> fades the divider and the handle, not the content</Table.Td>
+      <Table.Td>Set <Code>{'--compare-disabled-opacity'}</Code> to 0.6 and <Code>{'--compare-disabled-slider-opacity'}</Code> to 1 with <Code>{'vars'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The arrow keys follow the divider: at 90° ArrowDown moves it down</Table.Td>
+      <Table.Td>Not available</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'aria-label'}</Code>, <Code>{'aria-labelledby'}</Code>, <Code>{'aria-describedby'}</Code> and <Code>{'tabIndex'}</Code> go to the slider, not to the root</Table.Td>
+      <Table.Td><Code>{'attributes={{ root: { … } }}'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The handle is no longer a button, so each Compare is a single Tab stop</Table.Td>
+      <Table.Td>Not available</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The focus ring follows the theme and surrounds the handle</Table.Td>
+      <Table.Td>Style <Code>{'slider'}</Code> with the Styles API</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>On a touch screen a swipe outside the divider scrolls the page</Table.Td>
+      <Table.Td><Code>{"styles={{ root: { touchAction: 'none' } }}"}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Auto-play runs at the speed it declares, up to 50% faster than before, and pauses for the keyboard and for a drag</Table.Td>
+      <Table.Td>Lower <Code>{'autoPlaySpeed'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The cursors state the direction of travel</Table.Td>
+      <Table.Td><Code>{"styles={{ slider: { cursor: 'move' } }}"}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>The handle is centered by the slider, without <Code>{'transform: translate(-50%, -50%)'}</Code></Table.Td>
+      <Table.Td>Remove the translate from your <Code>{'sliderButton'}</Code> styles</Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+</Table.ScrollContainer>
+
+## Coming from CompareSlider
+
+These are the props of the core component and their match in `Compare`:
+
+<Table.ScrollContainer minWidth={480}>
+<Table withTableBorder withColumnBorders verticalSpacing="xs" my="md">
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>Core CompareSlider</Table.Th>
+      <Table.Th>Compare</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td><Code>{'before'}</Code>, <Code>{'after'}</Code></Table.Td>
+      <Table.Td><Code>{'leftSection'}</Code>, <Code>{'rightSection'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'orientation="horizontal"'}</Code></Table.Td>
+      <Table.Td><Code>{'angle={0}'}</Code> (default)</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'orientation="vertical"'}</Code></Table.Td>
+      <Table.Td><Code>{'angle={90}'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'changePositionOnHover'}</Code></Table.Td>
+      <Table.Td><Code>{'variant="hover"'}</Code>, with <Code>{'withHandle'}</Code> to keep the handle</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Press anywhere (always on)</Table.Td>
+      <Table.Td><Code>{'changePositionOnPress'}</Code></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'keyboardStep'}</Code> (5 by default)</Table.Td>
+      <Table.Td><Code>{'keyboardStep'}</Code> (1 by default)</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td>Height from <Code>{'h'}</Code> or a style</Table.Td>
+      <Table.Td><Code>{'aspectRatio'}</Code> ("16/9" by default)</Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Code>{'position'}</Code>, <Code>{'defaultPosition'}</Code>, <Code>{'onPositionChange'}</Code>, <Code>{'handle'}</Code>, <Code>{'withHandle'}</Code>, <Code>{'transition'}</Code>, <Code>{'disabled'}</Code></Table.Td>
+      <Table.Td>Same names</Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+</Table.ScrollContainer>
 
 ## Styles API
 

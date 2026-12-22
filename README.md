@@ -29,20 +29,22 @@ It requires **Mantine 9.x** and **React 19**.
 
 ## Features
 
-- 🎨 **Three interaction modes**: Drag, hover, and fixed variants
-- 📐 **Flexible angle system**: Vertical (0°), horizontal (90°), or any diagonal angle
-- 🖼️ **Any content**: Compare images, code, text, or any React nodes
-- 🏷️ **Labels**: Overlay "Before"/"After" labels on each section
-- 🔒 **Drag boundaries**: Constrain the slider range with `minDragBound`/`maxDragBound`
-- 🎯 **Handle-only mode**: Restrict drag to the handle button only
-- 🎬 **Auto-play**: Continuous slider animation with configurable speed and easing (`linear`, `ease-in`, `ease-out`, `ease-in-out`, `spring`)
-- 🚫 **Disabled state**: Block all interactions with `disabled` prop
-- 🎛️ **Controlled & uncontrolled**: `position` prop for controlled mode, `defaultPosition` for uncontrolled
-- ♿ **Accessible**: Keyboard navigation (arrow keys, Home/End, configurable step), ARIA slider role
-- 🎨 **Slider styling**: Customizable divider color and width via `sliderColor`/`sliderWidth`
-- 🎨 **Styles API**: Full Mantine Styles API support for custom styling
-- 📱 **Touch support**: Drag works on touch devices
-- 📦 **TypeScript**: Full type safety out of the box
+- 🎨 **Three interaction modes**: drag, hover (with an optional return on leave), and fixed
+- 📐 **Any angle**: vertical (0°), horizontal (90°), or any diagonal cut
+- 🖼️ **Any content**: images, code, video, or any React nodes
+- 🏷️ **Labels**: a caption on each section, placed by the angle and wiped by the divider
+- 🔘 **A divider that reads on any content**: `contrast` and `solid` looks, `sliderColor`, `sliderWidth`, your own `handle`, or none
+- 👆 **Press anywhere**: `changePositionOnPress` moves the divider to the pointer and leaves links and buttons alone
+- 🔒 **Drag boundaries**: `minDragBound` and `maxDragBound`, with marks during the drag
+- 🎯 **Handle-only mode**: start a drag from the handle alone, with a 44px touch target
+- 🎞️ **Transitions**: animated keyboard steps and controlled changes
+- 🎬 **Auto-play**: speed, five easings and a rest at each end; it pauses for the pointer, the keyboard and off-screen
+- 🎛️ **Controlled and uncontrolled**: `position` or `defaultPosition`
+- ♿ **Accessible**: a named `slider` role, arrow keys that follow the divider, theme focus ring, reduced motion
+- 📱 **Touch**: the divider drags, the rest of the picture scrolls the page
+- ⚡ **Server rendering**: the first paint already shows the split
+- 🎨 **Styles API**: every part, CSS variables included
+- 📦 **TypeScript**: full types, also as `Compare.Props`
 
 > [!note]
 >
@@ -74,24 +76,31 @@ import { Image } from '@mantine/core';
 function Demo() {
   return (
     <Compare
+      angle={20}
+      leftLabel="Original"
+      rightLabel="Graded"
+      aria-label="Original and graded photo"
       leftSection={
         <Image
-          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop"
-          alt="Before"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+          alt="Mountains above the clouds, original colors"
+          h="100%"
         />
       }
       rightSection={
         <Image
-          src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop"
-          alt="After"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+          alt="Mountains above the clouds, black and white"
+          h="100%"
+          style={{ filter: 'grayscale(1) contrast(1.08)' }}
         />
       }
     />
   );
 }
 ```
+
+Upgrading from 1.x? Read [what changed in 2.0](https://gfazioli.github.io/mantine-compare/#migrating-from-1x).
 
 ## Sponsor
 
