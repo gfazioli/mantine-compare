@@ -69,13 +69,18 @@ export function useAutoPlay({
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  // Changes from the outside. A small difference is the loop's own value, rounded
-  // by a controlled parent: taking it back would stall a slow sweep
+  const isHeld = useCallback(
+    () => performance.now() < resumeAtRef.current || isPausedRef.current(),
+    []
+  );
+
+  // Changes from the outside. While the loop runs a small difference is its own value,
+  // rounded by a controlled parent: taking it back would stall a slow sweep
   useEffect(() => {
-    if (!active || Math.abs(position - positionRef.current) > 0.75) {
+    if (!active || isHeld() || Math.abs(position - positionRef.current) > 0.75) {
       positionRef.current = position;
     }
-  }, [active, position]);
+  }, [active, position, isHeld]);
 
   useEffect(() => {
     if (!active) {
@@ -97,7 +102,7 @@ export function useAutoPlay({
       lastTime = now;
       frame = requestAnimationFrame(animate);
 
-      if (now < dwellUntil || now < resumeAtRef.current || isPausedRef.current()) {
+      if (now < dwellUntil || isHeld()) {
         return;
       }
 
@@ -152,7 +157,7 @@ export function useAutoPlay({
       observer.disconnect();
       stop();
     };
-  }, [active, min, max, speed, easing, dwell, rootRef]);
+  }, [active, min, max, speed, easing, dwell, rootRef, isHeld]);
 
   /** Keeps the position put for a while after an interaction */
   const hold = useCallback(() => {

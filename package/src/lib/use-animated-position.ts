@@ -130,7 +130,14 @@ export function useAnimatedPosition(
     frameRef.current = requestAnimationFrame(frame);
   }, [position, duration, instant, disabled, stop]);
 
-  // After the effect above, which needs the position drawn before this render
+  // Reduced motion can be turned on halfway through an animation
+  useIsomorphicEffect(() => {
+    if (disabled) {
+      stop();
+    }
+  }, [disabled, stop]);
+
+  // After the first effect, which needs the position drawn before this render
   useIsomorphicEffect(() => {
     displayedRef.current = displayed;
   });
