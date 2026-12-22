@@ -1,85 +1,77 @@
 import { Compare } from '@gfazioli/mantine-compare';
-import { Box, Button, Group, Slider, Text } from '@mantine/core';
+import { Image, Slider } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { useState } from 'react';
+import { MOUNTAIN } from './photos';
 
 const code = `import { useState } from 'react';
 import { Compare } from '@gfazioli/mantine-compare';
-import { Box, Button, Group, Slider, Text } from '@mantine/core';
+import { Image, Slider } from '@mantine/core';
 
 function Demo() {
   const [position, setPosition] = useState(50);
 
   return (
     <>
-      <Group mb="sm">
-        <Button size="xs" onClick={() => setPosition(25)}>25%</Button>
-        <Button size="xs" onClick={() => setPosition(50)}>50%</Button>
-        <Button size="xs" onClick={() => setPosition(75)}>75%</Button>
-      </Group>
-      <Slider value={position} onChange={setPosition} min={0} max={100} mb="sm" />
       <Compare
         position={position}
         onPositionChange={setPosition}
-        leftLabel="Before"
-        rightLabel="After"
+        aria-label="Original and graded photo"
         leftSection={
-          <Box style={{ background: 'linear-gradient(45deg, #667eea, #764ba2)', width: '100%', height: '100%' }} />
+          <Image
+            src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+            alt="Mountains above the clouds, original colors"
+            h="100%"
+          />
         }
         rightSection={
-          <Box style={{ background: 'linear-gradient(45deg, #f093fb, #f5576c)', width: '100%', height: '100%' }} />
+          <Image
+            src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+            alt="Mountains above the clouds, black and white"
+            h="100%"
+            style={{ filter: 'grayscale(1) contrast(1.08)' }}
+          />
         }
       />
-      <Text size="xs" c="dimmed" mt="xs" ta="center">Position: {Math.round(position)}%</Text>
+      <Slider
+        mt="md"
+        value={position}
+        onChange={setPosition}
+        label={(value) => \`\${Math.round(value)}%\`}
+        thumbLabel="Position"
+      />
     </>
   );
-}
-`;
+}`;
 
 function Demo() {
   const [position, setPosition] = useState(50);
 
   return (
     <>
-      <Group mb="sm">
-        <Button size="xs" onClick={() => setPosition(25)}>
-          25%
-        </Button>
-        <Button size="xs" onClick={() => setPosition(50)}>
-          50%
-        </Button>
-        <Button size="xs" onClick={() => setPosition(75)}>
-          75%
-        </Button>
-      </Group>
-      <Slider value={position} onChange={setPosition} min={0} max={100} mb="sm" />
       <Compare
         position={position}
         onPositionChange={setPosition}
-        leftLabel="Before"
-        rightLabel="After"
+        aria-label="Original and graded photo"
         leftSection={
-          <Box
-            style={{
-              background: 'linear-gradient(45deg, #667eea, #764ba2)',
-              width: '100%',
-              height: '100%',
-            }}
-          />
+          <Image src={MOUNTAIN} alt="Mountains above the clouds, original colors" h="100%" />
         }
         rightSection={
-          <Box
-            style={{
-              background: 'linear-gradient(45deg, #f093fb, #f5576c)',
-              width: '100%',
-              height: '100%',
-            }}
+          <Image
+            src={MOUNTAIN}
+            alt="Mountains above the clouds, black and white"
+            h="100%"
+            style={{ filter: 'grayscale(1) contrast(1.08)' }}
           />
         }
       />
-      <Text size="xs" c="dimmed" mt="xs" ta="center">
-        Position: {Math.round(position)}%
-      </Text>
+      <Slider
+        mt="md"
+        value={position}
+        onChange={setPosition}
+        label={(value) => `${Math.round(value)}%`}
+        thumbLabel="Position"
+      />
     </>
   );
 }

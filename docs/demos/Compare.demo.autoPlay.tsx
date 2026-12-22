@@ -1,58 +1,88 @@
 import { Compare } from '@gfazioli/mantine-compare';
-import { Image } from '@mantine/core';
+import { Image, Switch } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { useState } from 'react';
+import { MOUNTAIN } from './photos';
 
-const code = `import { Compare } from '@gfazioli/mantine-compare';
-import { Image } from '@mantine/core';
+const code = `import { useState } from 'react';
+import { Compare } from '@gfazioli/mantine-compare';
+import { Image, Switch } from '@mantine/core';
 
 function Demo() {
+  const [autoPlay, setAutoPlay] = useState(true);
+
   return (
-    <Compare
-      autoPlay
-      autoPlaySpeed={60}
-      leftLabel="Original"
-      rightLabel="Enhanced"
-      leftSection={
-        <Image
-          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop"
-          alt="Original"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-      rightSection={
-        <Image
-          src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop"
-          alt="Enhanced"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-    />
+    <>
+      <Compare
+        autoPlay={autoPlay}
+        autoPlaySpeed={55}
+        autoPlayEasing="ease-in-out"
+        autoPlayDwell={700}
+        minDragBound={8}
+        maxDragBound={92}
+        leftLabel="Original"
+        rightLabel="Graded"
+        aria-label="Original and graded photo"
+        leftSection={
+          <Image
+            src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+            alt="Mountains above the clouds, original colors"
+            h="100%"
+          />
+        }
+        rightSection={
+          <Image
+            src="https://gfazioli.github.io/mantine-compare/mountain.jpg"
+            alt="Mountains above the clouds, black and white"
+            h="100%"
+            style={{ filter: 'grayscale(1) contrast(1.08)' }}
+          />
+        }
+      />
+      <Switch
+        mt="md"
+        label="Auto-play"
+        checked={autoPlay}
+        onChange={(event) => setAutoPlay(event.currentTarget.checked)}
+      />
+    </>
   );
-}
-`;
+}`;
 
 function Demo() {
+  const [autoPlay, setAutoPlay] = useState(true);
+
   return (
-    <Compare
-      autoPlay
-      autoPlaySpeed={60}
-      leftLabel="Original"
-      rightLabel="Enhanced"
-      leftSection={
-        <Image
-          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop"
-          alt="Original"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-      rightSection={
-        <Image
-          src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop"
-          alt="Enhanced"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      }
-    />
+    <>
+      <Compare
+        autoPlay={autoPlay}
+        autoPlaySpeed={55}
+        autoPlayEasing="ease-in-out"
+        autoPlayDwell={700}
+        minDragBound={8}
+        maxDragBound={92}
+        leftLabel="Original"
+        rightLabel="Graded"
+        aria-label="Original and graded photo"
+        leftSection={
+          <Image src={MOUNTAIN} alt="Mountains above the clouds, original colors" h="100%" />
+        }
+        rightSection={
+          <Image
+            src={MOUNTAIN}
+            alt="Mountains above the clouds, black and white"
+            h="100%"
+            style={{ filter: 'grayscale(1) contrast(1.08)' }}
+          />
+        }
+      />
+      <Switch
+        mt="md"
+        label="Auto-play"
+        checked={autoPlay}
+        onChange={(event) => setAutoPlay(event.currentTarget.checked)}
+      />
+    </>
   );
 }
 
