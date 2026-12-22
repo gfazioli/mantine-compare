@@ -71,6 +71,8 @@ export function usePointerDrag(options: UsePointerDragOptions) {
   );
 
   const end = useCallback(() => {
+    // A finger may still be waiting to become a press
+    unbindPressRef.current?.();
     if (!draggingRef.current) {
       return;
     }

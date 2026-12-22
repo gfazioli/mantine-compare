@@ -9,6 +9,9 @@ import {
   type DividerPlacement,
 } from './compare-geometry';
 
+/** Height given to a box that is not measured yet, in the order of a real one: the geometry has tolerances in px */
+const VIRTUAL_HEIGHT = 1000;
+
 /** Size of the default handle, used until the real one is measured */
 const DEFAULT_HANDLE_SIZE = 34;
 
@@ -67,7 +70,9 @@ export function getCompareLayout({
   const lineAngle = angle + 90;
 
   // Until the box is measured (the server HTML included) its aspect ratio gives the same split
-  const box = isMeasured ? { width, height } : { width: ratio ?? 1, height: 1 };
+  const box = isMeasured
+    ? { width, height }
+    : { width: (ratio ?? 1) * VIRTUAL_HEIGHT, height: VIRTUAL_HEIGHT };
   const isShapeKnown = isMeasured || ratio !== null;
 
   const toLineStyle = ({ mid, length }: DividerPlacement, minLength: number): CSSProperties => {
