@@ -294,6 +294,21 @@ describe('Compare interactions', () => {
       expect(root).not.toHaveAttribute('data-dragging');
     });
 
+    it('ignores a second finger that lands and leaves outside', () => {
+      const onPositionChange = jest.fn();
+      const { getByTestId } = setup({ ...content, changePositionOnPress: true, onPositionChange });
+      const point = { touches: [touch(120)], changedTouches: [touch(120)] };
+      const second = touch(380, 190, 2);
+      fireEvent.touchStart(getByTestId('plain'), point);
+      fireEvent.touchStart(document.body, {
+        touches: [touch(120), second],
+        changedTouches: [second],
+      });
+      fireEvent.touchEnd(document.body, { touches: [touch(120)], changedTouches: [second] });
+      fireEvent.touchEnd(document, { touches: [], changedTouches: [touch(120)] });
+      expect(onPositionChange).not.toHaveBeenCalled();
+    });
+
     it('forgets a finger that waits when the component is disabled', () => {
       const onPositionChange = jest.fn();
       const props = { ...content, changePositionOnPress: true, onPositionChange };
@@ -566,9 +581,23 @@ describe('Compare interactions', () => {
       expect(drawn()).not.toBe(20);
     });
 
-    it('waits 2s after a key press', () => {
+    it('stays paused after an arrow key on a slider focused with the mouse', () => {
+      const { slider, drawn } = setup({ autoPlay: true });
+      jest.spyOn(slider, 'matches').mockReturnValue(false);
+      fireEvent.focus(slider);
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      const paused = drawn();
+      advance(5000);
+      expect(drawn()).toBe(paused);
+      fireEvent.blur(slider);
+      advance(500);
+      expect(drawn()).not.toBe(paused);
+    });
+
+    it('waits 2s after a key press, also when the focus leaves', () => {
       const { slider, value } = setup({ autoPlay: true });
       fireEvent.keyDown(slider, { key: 'Home' });
+      fireEvent.blur(slider);
       advance(1950);
       expect(value()).toBe(0);
       advance(300);
@@ -674,6 +703,19 @@ describe('Compare interactions', () => {
       expect(reset.drawn()).toBeLessThan(60);
       advance(200);
       expect(reset.drawn()).toBe(60);
+    });
+
+    it('follows a pointer that comes back during the return', () => {
+      const { root, drawn } = setup({ variant: 'hover', hoverResetOnLeave: true });
+      fireEvent.mouseMove(root, { clientX: 400, clientY: 0 });
+      advance(17);
+      fireEvent.mouseLeave(root);
+      advance(100);
+      expect(drawn()).toBeLessThan(100);
+      expect(drawn()).toBeGreaterThan(50);
+      fireEvent.mouseMove(root, { clientX: 80, clientY: 0 });
+      advance(17);
+      expect(drawn()).toBe(20);
     });
 
     it('returns from a pointer that left within its first frame', () => {

@@ -61,7 +61,7 @@ export function useAnimatedPosition(
   const targetRef = useRef(position);
   const tweenRef = useRef<Tween | null>(null);
   const frameRef = useRef(0);
-  const nextRef = useRef<number | null>(null);
+  const nextRef = useRef<{ ms: number; follow: boolean } | null>(null);
 
   const stop = useCallback(() => {
     if (tweenRef.current) {
@@ -71,10 +71,14 @@ export function useAnimatedPosition(
     }
   }, []);
 
-  /** Animates the coming change to `target` over `ms`, whatever its size; `null` is a plain change */
-  const animateNext = useCallback((ms: number | null, target: number) => {
+  /**
+   * Animates the coming change to `target` over `ms`, whatever its size; `null` is a plain change.
+   * With `follow` the instant changes that come next move the end of the animation, without it
+   * they replace it.
+   */
+  const animateNext = useCallback((ms: number | null, target: number, follow = false) => {
     // No change is coming when the position is already there
-    nextRef.current = target === targetRef.current ? null : ms;
+    nextRef.current = ms === null || target === targetRef.current ? null : { ms, follow };
   }, []);
 
   useIsomorphicEffect(() => {
@@ -91,7 +95,7 @@ export function useAnimatedPosition(
     }
 
     const from = displayedRef.current;
-    const ms = requested ?? (instant ? 0 : duration);
+    const ms = requested?.ms ?? (instant ? 0 : duration);
     const isSmall = requested === null && Math.abs(position - from) < MIN_ANIMATED_DELTA;
 
     stop();
@@ -103,7 +107,7 @@ export function useAnimatedPosition(
       from,
       start: performance.now(),
       duration: ms,
-      follow: requested !== null,
+      follow: requested?.follow ?? false,
     };
     setAnimated(from);
 

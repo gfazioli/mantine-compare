@@ -439,7 +439,8 @@ export const Compare = factory<CompareFactory>((_props) => {
     }
 
     const next = clampNumber(value, minBound, maxBound);
-    animateNext(duration, next);
+    // Only a press lasts more than an instant here, and the drag that comes with it catches up
+    animateNext(duration, next, true);
     setPosition(next);
   };
 
@@ -629,6 +630,8 @@ export const Compare = factory<CompareFactory>((_props) => {
     }
 
     event.preventDefault();
+    // Also when the focus came from the mouse: from now on it is the keyboard's
+    isFocusedRef.current = true;
     holdAutoPlay();
     animateNext(null, next);
     setPosition(next);
