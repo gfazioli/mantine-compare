@@ -468,6 +468,30 @@ describe('Compare interactions', () => {
       expect(plain.drawn()).toBe(100);
     });
 
+    it('ends at once when reduced motion is turned on halfway', () => {
+      let notify = () => {};
+      let reduced = false;
+      (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
+        get matches() {
+          return reduced && query.includes('prefers-reduced-motion');
+        },
+        media: query,
+        addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => {
+          if (query.includes('prefers-reduced-motion')) {
+            notify = () => listener({ matches: reduced });
+          }
+        },
+        removeEventListener: jest.fn(),
+      }));
+      const { slider, drawn } = setup({ transition: 1000 }, { respectReducedMotion: true });
+      fireEvent.keyDown(slider, { key: 'End' });
+      advance(100);
+      expect(drawn()).toBeLessThan(100);
+      reduced = true;
+      act(() => notify());
+      expect(drawn()).toBe(100);
+    });
+
     it('is instant when the theme respects reduced motion', () => {
       mockMedia(true);
       const { slider, drawn } = setup({ transition: 200 }, { respectReducedMotion: true });
@@ -592,6 +616,19 @@ describe('Compare interactions', () => {
       fireEvent.blur(slider);
       advance(500);
       expect(drawn()).not.toBe(paused);
+    });
+
+    it('starts again from a step smaller than a point', () => {
+      const { slider, drawn } = setup({ autoPlay: true, autoPlaySpeed: 1, keyboardStep: 0.5 });
+      fireEvent.pointerEnter(slider.parentElement!);
+      const paused = drawn();
+      fireEvent.keyDown(slider, { key: 'ArrowRight' });
+      expect(drawn()).toBeCloseTo(paused + 0.5);
+      fireEvent.blur(slider);
+      fireEvent.pointerLeave(slider.parentElement!);
+      // A few frames after the pause, where the loop would still be behind the step
+      advance(2030);
+      expect(drawn()).toBeGreaterThan(paused + 0.5);
     });
 
     it('waits 2s after a key press, also when the focus leaves', () => {
