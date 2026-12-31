@@ -2,7 +2,7 @@
 
 > Mantine Compare is a responsive side‑by‑side comparison container that lets you render two pieces of content (images or custom React nodes) with consistent styling, layout controls, and accessibility.
 
-- Version: 2.0.1
+- Version: 2.0.2
 - Install: `npm install @gfazioli/mantine-compare`
 - Import: `import { Compare } from '@gfazioli/mantine-compare';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-compare/styles.css';`
